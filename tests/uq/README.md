@@ -7,9 +7,9 @@
 - `logic.test.mjs` tests `uq/pages/scale-tail/logic.js` and `page.toml` with Node (`load-logic.mjs`
   loads the logic without Qt, `toml-lite.mjs` reads the manifest).
 
-`stub/`, `FakeContext.qml` and `tst_components.qml` are uQ's settings page test kit
-(`templates/settings-page-tests/` in the uQ repository) as of uQ main commit 6dd8b29 (`uq_api = 3`: it adds
-`SettingsPage`, `SettingsCard`, `UqAppIcon`, `ctx.command.stream`). Refresh them when moving to a newer uQ.
+`stub/`, `FakeContext.qml`, `tst_components.qml`, `load-logic.mjs` and `toml-lite.mjs` are uQ's kit
+uq-pagetest, unchanged, at the version pinned in `uq/native.toml` (`scripts/check-uq-native.sh` checks it;
+`--sync UQ_DIR` updates it).
 
 From the repository root:
 

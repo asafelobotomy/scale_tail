@@ -3,14 +3,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
-import { loadLogic, readPage } from "./load-logic.mjs";
+import { loadLogic } from "./load-logic.mjs";
 import { parseToml } from "./toml-lite.mjs";
 
-const L = loadLogic();
-const plain = (value) => JSON.parse(JSON.stringify(value));
-const manifest = parseToml(readPage("page.toml"));
-const command = (id) => manifest.command.find((c) => c.id === id);
 const pageDir = new URL("../../uq/pages/scale-tail/", import.meta.url);
+const L = loadLogic(new URL("logic.js", pageDir));
+const plain = (value) => JSON.parse(JSON.stringify(value));
+const manifest = parseToml(readFileSync(new URL("page.toml", pageDir), "utf8"));
+const command = (id) => manifest.command.find((c) => c.id === id);
 const qmlFiles = readdirSync(pageDir).filter((f) => f.endsWith(".qml"));
 const qml = (f) => readFileSync(new URL(f, pageDir), "utf8");
 
