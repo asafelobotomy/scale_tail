@@ -10,59 +10,23 @@ fn a(v: &[&str]) -> Vec<String> {
 fn parses_commands() {
     assert_eq!(parse(&a(&[])), Ok(None));
     assert_eq!(parse(&a(&["--tray"])), Ok(None));
-    assert_eq!(
-        parse(&a(&["status", "--json"])),
-        Ok(Some(Cmd::Status { full: false }))
-    );
-    assert_eq!(
-        parse(&a(&["status", "--json", "--full"])),
-        Ok(Some(Cmd::Status { full: true }))
-    );
-    assert_eq!(
-        parse(&a(&["config", "show", "--json"])),
-        Ok(Some(Cmd::ConfigShow))
-    );
+    assert_eq!(parse(&a(&["status", "--json"])), Ok(Some(Cmd::Status { full: false })));
+    assert_eq!(parse(&a(&["status", "--json", "--full"])), Ok(Some(Cmd::Status { full: true })));
+    assert_eq!(parse(&a(&["config", "show", "--json"])), Ok(Some(Cmd::ConfigShow)));
     assert_eq!(
         parse(&a(&["config", "set", "ssh", "true", "--dry-run", "--json"])),
-        Ok(Some(Cmd::ConfigSet {
-            key: Key::Ssh,
-            value: true,
-            dry_run: true
-        }))
+        Ok(Some(Cmd::ConfigSet { key: Key::Ssh, value: true, dry_run: true }))
     );
-    assert_eq!(
-        parse(&a(&["exit-node", "none", "--json"])),
-        Ok(Some(Cmd::ExitNode {
-            choice: ExitChoice::None,
-            dry_run: false
-        }))
-    );
+    assert_eq!(parse(&a(&["exit-node", "none", "--json"])), Ok(Some(Cmd::ExitNode { choice: ExitChoice::None, dry_run: false })));
     assert_eq!(
         parse(&a(&["exit-node", "vps.tail1.ts.net", "--json"])),
-        Ok(Some(Cmd::ExitNode {
-            choice: ExitChoice::Node("vps.tail1.ts.net".into()),
-            dry_run: false
-        }))
+        Ok(Some(Cmd::ExitNode { choice: ExitChoice::Node("vps.tail1.ts.net".into()), dry_run: false }))
     );
     assert_eq!(
-        parse(&a(&[
-            "ping",
-            "100.64.0.2",
-            "--json",
-            "--stream",
-            "--count",
-            "5"
-        ])),
-        Ok(Some(Cmd::Ping {
-            target: "100.64.0.2".into(),
-            count: 5,
-            stream: true
-        }))
+        parse(&a(&["ping", "100.64.0.2", "--json", "--stream", "--count", "5"])),
+        Ok(Some(Cmd::Ping { target: "100.64.0.2".into(), count: 5, stream: true }))
     );
-    assert_eq!(
-        parse(&a(&["update", "check", "--json"])),
-        Ok(Some(Cmd::UpdateCheck))
-    );
+    assert_eq!(parse(&a(&["update", "check", "--json"])), Ok(Some(Cmd::UpdateCheck)));
 }
 
 #[test]
@@ -107,24 +71,14 @@ fn every_setting_has_words_both_ways() {
 
 #[test]
 fn reads_a_pong() {
-    assert_eq!(
-        parse_pong("pong from vps (100.64.0.2) via DERP(nyc) in 23ms\n"),
-        Some(("DERP(nyc)".into(), 23.0))
-    );
-    assert_eq!(
-        parse_pong("pong from vps (100.64.0.2) via 1.2.3.4:41641 in 4ms"),
-        Some(("1.2.3.4:41641".into(), 4.0))
-    );
+    assert_eq!(parse_pong("pong from vps (100.64.0.2) via DERP(nyc) in 23ms\n"), Some(("DERP(nyc)".into(), 23.0)));
+    assert_eq!(parse_pong("pong from vps (100.64.0.2) via 1.2.3.4:41641 in 4ms"), Some(("1.2.3.4:41641".into(), 4.0)));
     assert_eq!(parse_pong("no reply"), None);
 }
 
 #[test]
 fn summarises_replies() {
-    let r = |ms: Option<f64>| Reply {
-        ms,
-        via: "DERP(nyc)".into(),
-        error: "No reply".into(),
-    };
+    let r = |ms: Option<f64>| Reply { ms, via: "DERP(nyc)".into(), error: "No reply".into() };
     let d = done_doc(3, &[r(Some(10.0)), r(None), r(Some(20.0))]);
     assert_eq!(d["received"], 2);
     assert_eq!(d["loss_percent"], 33);

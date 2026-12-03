@@ -17,11 +17,7 @@ pub(crate) struct GhRelease {
 }
 
 pub(crate) fn parse_version(v: &str) -> Option<(u64, u64, u64)> {
-    let mut it = v
-        .trim()
-        .trim_start_matches('v')
-        .split(['.', '-', '+'])
-        .map(|x| x.parse::<u64>().ok());
+    let mut it = v.trim().trim_start_matches('v').split(['.', '-', '+']).map(|x| x.parse::<u64>().ok());
     Some((it.next()??, it.next()??, it.next()??))
 }
 
@@ -33,27 +29,16 @@ pub(crate) async fn check_update() -> Result<Option<UpdateInfo>, String> {
             .build()
             .into();
         let mut resp = agent
-            .get(format!(
-                "https://api.github.com/repos/{REPO}/releases/latest"
-            ))
-            .header(
-                "User-Agent",
-                concat!("scale_tail/", env!("CARGO_PKG_VERSION")),
-            )
+            .get(format!("https://api.github.com/repos/{REPO}/releases/latest"))
+            .header("User-Agent", concat!("scale_tail/", env!("CARGO_PKG_VERSION")))
             .header("Accept", "application/vnd.github+json")
             .call()
             .map_err(|e| format!("update check failed: {e}"))?;
-        let body = resp
-            .body_mut()
-            .read_to_string()
-            .map_err(|e| e.to_string())?;
+        let body = resp.body_mut().read_to_string().map_err(|e| e.to_string())?;
         let rel: GhRelease = serde_json::from_str(&body).map_err(|e| e.to_string())?;
         let latest = parse_version(&rel.tag_name).ok_or("unrecognised release tag")?;
         let current = parse_version(env!("CARGO_PKG_VERSION")).ok_or("bad current version")?;
-        Ok((latest > current).then(|| UpdateInfo {
-            version: rel.tag_name.trim_start_matches('v').to_string(),
-            url: rel.html_url,
-        }))
+        Ok((latest > current).then(|| UpdateInfo { version: rel.tag_name.trim_start_matches('v').to_string(), url: rel.html_url }))
     })
     .await
     .map_err(|e| e.to_string())?
@@ -66,15 +51,7 @@ pub(crate) fn update_check_file() -> std::path::PathBuf {
 pub(crate) fn set_update_check(on: bool) -> Result<(), String> {
     let f = update_check_file();
     if on {
-        std::fs::remove_file(&f)
-            .or_else(|e| {
-                if e.kind() == std::io::ErrorKind::NotFound {
-                    Ok(())
-                } else {
-                    Err(e)
-                }
-            })
-            .map_err(|e| e.to_string())
+        std::fs::remove_file(&f).or_else(|e| if e.kind() == std::io::ErrorKind::NotFound { Ok(()) } else { Err(e) }).map_err(|e| e.to_string())
     } else {
         std::fs::create_dir_all(f.parent().unwrap()).map_err(|e| e.to_string())?;
         std::fs::write(&f, "1").map_err(|e| e.to_string())
@@ -97,11 +74,7 @@ pub(crate) fn autoconnect_file() -> std::path::PathBuf {
 }
 
 pub(crate) fn load_settings() -> AppSettings {
-    AppSettings {
-        autoconnect: autoconnect_file().exists(),
-        autostart: autostart_file().exists(),
-        update_check: !update_check_file().exists(),
-    }
+    AppSettings { autoconnect: autoconnect_file().exists(), autostart: autostart_file().exists(), update_check: !update_check_file().exists() }
 }
 
 pub(crate) fn set_autoconnect(on: bool) -> Result<(), String> {
@@ -110,15 +83,7 @@ pub(crate) fn set_autoconnect(on: bool) -> Result<(), String> {
         std::fs::create_dir_all(f.parent().unwrap()).map_err(|e| e.to_string())?;
         std::fs::write(&f, "1").map_err(|e| e.to_string())
     } else {
-        std::fs::remove_file(&f)
-            .or_else(|e| {
-                if e.kind() == std::io::ErrorKind::NotFound {
-                    Ok(())
-                } else {
-                    Err(e)
-                }
-            })
-            .map_err(|e| e.to_string())
+        std::fs::remove_file(&f).or_else(|e| if e.kind() == std::io::ErrorKind::NotFound { Ok(()) } else { Err(e) }).map_err(|e| e.to_string())
     }
 }
 
@@ -126,13 +91,7 @@ pub(crate) fn set_autostart(on: bool) -> Result<(), String> {
     let f = autostart_file();
     if !on {
         return std::fs::remove_file(&f)
-            .or_else(|e| {
-                if e.kind() == std::io::ErrorKind::NotFound {
-                    Ok(())
-                } else {
-                    Err(e)
-                }
-            })
+            .or_else(|e| if e.kind() == std::io::ErrorKind::NotFound { Ok(()) } else { Err(e) })
             .map_err(|e| e.to_string());
     }
     let exe = std::env::current_exe().map_err(|_| "cannot determine executable path")?;
@@ -152,10 +111,7 @@ pub(crate) fn autostart_entry(exe: &str) -> String {
 /// An autostart entry written before `NotShowIn=uQ;` existed, with that line added;
 /// `None` when the entry already says where it shows.
 pub(crate) fn autostart_with_not_show_in(entry: &str) -> Option<String> {
-    if entry
-        .lines()
-        .any(|l| l.starts_with("NotShowIn=") || l.starts_with("OnlyShowIn="))
-    {
+    if entry.lines().any(|l| l.starts_with("NotShowIn=") || l.starts_with("OnlyShowIn=")) {
         return None;
     }
     let mut out = String::with_capacity(entry.len() + 16);
@@ -172,10 +128,7 @@ pub(crate) fn autostart_with_not_show_in(entry: &str) -> Option<String> {
 /// Adds `NotShowIn=uQ;` to an existing autostart entry from an older version.
 pub(crate) fn migrate_autostart() {
     let f = autostart_file();
-    if let Some(new) = std::fs::read_to_string(&f)
-        .ok()
-        .and_then(|t| autostart_with_not_show_in(&t))
-    {
+    if let Some(new) = std::fs::read_to_string(&f).ok().and_then(|t| autostart_with_not_show_in(&t)) {
         let _ = std::fs::write(&f, new);
     }
 }

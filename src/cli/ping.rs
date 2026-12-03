@@ -23,22 +23,10 @@ pub(crate) struct Reply {
 pub(crate) async fn ping_one(target: &str) -> Reply {
     match ts(&["ping", "-c", "1", "--timeout", "3s", target]).await {
         Ok(out) => match parse_pong(&out) {
-            Some((via, ms)) => Reply {
-                ms: Some(ms),
-                via,
-                error: String::new(),
-            },
-            None => Reply {
-                ms: None,
-                via: String::new(),
-                error: "No reply".into(),
-            },
+            Some((via, ms)) => Reply { ms: Some(ms), via, error: String::new() },
+            None => Reply { ms: None, via: String::new(), error: "No reply".into() },
         },
-        Err(e) => Reply {
-            ms: None,
-            via: String::new(),
-            error: e.lines().next().unwrap_or("No reply").to_string(),
-        },
+        Err(e) => Reply { ms: None, via: String::new(), error: e.lines().next().unwrap_or("No reply").to_string() },
     }
 }
 
@@ -47,11 +35,7 @@ pub(crate) fn done_doc(sent: u32, replies: &[Reply]) -> Value {
     let received = times.len() as u32;
     let min = times.iter().copied().fold(f64::INFINITY, f64::min);
     let max = times.iter().copied().fold(0.0, f64::max);
-    let avg = if times.is_empty() {
-        0.0
-    } else {
-        times.iter().sum::<f64>() / times.len() as f64
-    };
+    let avg = if times.is_empty() { 0.0 } else { times.iter().sum::<f64>() / times.len() as f64 };
     let round = |x: f64| (x * 10.0).round() / 10.0;
     json!({
         "event": "done", "ok": received > 0, "sent": sent, "received": received,
@@ -106,3 +90,4 @@ pub(crate) async fn update_check() -> (Value, i32) {
         Err(e) => failure(e),
     }
 }
+
