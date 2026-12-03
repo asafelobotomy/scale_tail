@@ -269,7 +269,6 @@ fn app_status() -> Value {
     json!({
         "version": env!("CARGO_PKG_VERSION"),
         "settings": app_json(&load_settings()),
-        "appimage": std::env::var_os("APPIMAGE").is_some(),
     })
 }
 

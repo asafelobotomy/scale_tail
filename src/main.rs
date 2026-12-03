@@ -149,11 +149,7 @@ async fn main() {
                 Ok(found) => {
                     if let Some(u) = &found {
                         if manual || notified.as_deref() != Some(&u.version) {
-                            let how = if std::env::var_os("APPIMAGE").is_some() {
-                                "Update through your AppImage launcher or AppImageUpdate, or download it from the release page."
-                            } else {
-                                "Click the tray menu to open the release page."
-                            };
+                            let how = "Update through your package manager (bindleUP on uQ), or click the tray menu to open the release page.";
                             notify("scale_tail update available", &format!("Version {} is out. {how}", u.version)).await;
                             notified = Some(u.version.clone());
                         }

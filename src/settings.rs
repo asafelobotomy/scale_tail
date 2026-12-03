@@ -94,13 +94,7 @@ pub(crate) fn set_autostart(on: bool) -> Result<(), String> {
             .or_else(|e| if e.kind() == std::io::ErrorKind::NotFound { Ok(()) } else { Err(e) })
             .map_err(|e| e.to_string());
     }
-    // Inside an AppImage, $APPIMAGE is the file to relaunch; current_exe would be a temp mount.
-    let exe = std::env::var("APPIMAGE")
-        .ok()
-        .filter(|s| !s.is_empty())
-        .map(std::path::PathBuf::from)
-        .or_else(|| std::env::current_exe().ok())
-        .ok_or("cannot determine executable path")?;
+    let exe = std::env::current_exe().map_err(|_| "cannot determine executable path")?;
     std::fs::create_dir_all(f.parent().unwrap()).map_err(|e| e.to_string())?;
     std::fs::write(&f, autostart_entry(&exe.to_string_lossy())).map_err(|e| e.to_string())
 }

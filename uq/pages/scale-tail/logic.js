@@ -232,7 +232,7 @@ function parseStatus(result) {
         total: Array.isArray(out.peers) ? out.peers.length : 0,
         prefs: boolMap(out.prefs, keysOf("tailscale")),
         accounts: accounts,
-        app: { version: cut(app.version, 40), appimage: app.appimage === true, settings: boolMap(app.settings, keysOf("app")) }
+        app: { version: cut(app.version, 40), settings: boolMap(app.settings, keysOf("app")) }
     };
 }
 

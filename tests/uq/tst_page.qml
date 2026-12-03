@@ -29,7 +29,7 @@ Item {
             ],
             prefs: { accept_routes: false, lan_access: false, accept_dns: true, shields_up: false, ssh: false, advertise_exit_node: false },
             accounts: [{ id: "ab1", label: "me", account: "me@example.com", tailnet: "example.com", active: true }, { id: "cd2", label: "w", account: "me@work.example", tailnet: "work.example", active: false }],
-            app: { version: "0.7.0", settings: { autostart: false, auto_connect: false, update_check: true }, appimage: false }
+            app: { version: "0.7.0", settings: { autostart: false, auto_connect: false, update_check: true } }
         };
         return { code: 0, output: Object.assign(base, extra || {}) };
     }
