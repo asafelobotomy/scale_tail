@@ -45,7 +45,7 @@ ColumnLayout {
                 return;
             }
             const d = env.doc;
-            section.update = { text: d.available === true ? "Version " + Logic.cut(d.latest, 40) + " is out. Update through your package manager or AppImage launcher." : "You're up to date.", failed: false };
+            section.update = { text: d.available === true ? "Version " + Logic.cut(d.latest, 40) + " is out. Update through your package manager." : "You're up to date.", failed: false };
         });
     }
 

@@ -15,7 +15,7 @@ Talks to the `tailscale` CLI and shows up as a StatusNotifierItem (KDE, GNOME wi
 
 ## Run
 
-Download the AppImage from the latest CI run / release, or:
+On Arch, install `scale_tail` from the AUR, or run it from a checkout:
 
     cargo run --release
 
@@ -40,18 +40,6 @@ anyway).
 `scale_tail status --json` prints a small summary of Tailscale's state (state, exit node, exit-node
 options) for scripts.
 
-## Build the AppImage
-
-    packaging/build-appimage.sh   # needs appimagetool on PATH
-
 ## License
 
 MIT, see [LICENSE](LICENSE).
-
-## Updating the AppImage
-
-The AppImage embeds update information (`gh-releases-zsync`) and each release ships a
-`.zsync` file, so any AppImage launcher or updater that supports the standard update mechanism (Gear Lever,
-AppImageUpdate, AppImageLauncher, etc.) can detect and apply updates. The desktop entry also carries
-`X-AppImage-Version`, and `scale_tail --version` prints the version. Release notes
-are published in the AppStream metadata and on the GitHub release page.

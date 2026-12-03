@@ -32,7 +32,11 @@ pub(crate) async fn notify(title: &str, body: &str) {
 
 pub(crate) async fn copy_to_clipboard(text: &str) {
     use tokio::io::AsyncWriteExt;
-    for (cmd, args) in [("wl-copy", vec![]), ("xclip", vec!["-selection", "clipboard"]), ("xsel", vec!["-ib"])] {
+    for (cmd, args) in [
+        ("wl-copy", vec![]),
+        ("xclip", vec!["-selection", "clipboard"]),
+        ("xsel", vec!["-ib"]),
+    ] {
         if let Ok(mut child) = Command::new(cmd).args(&args).stdin(Stdio::piped()).spawn() {
             if let Some(mut si) = child.stdin.take() {
                 let _ = si.write_all(text.as_bytes()).await;
@@ -66,20 +70,32 @@ pub(crate) async fn perform(action: Action) {
         Action::SwitchAccount(id) => ts(&["switch", &id]).await.map(|_| ()),
         Action::Ping(target) => match ts(&["ping", "-c", "3", "--timeout", "3s", &target]).await {
             Ok(out) => {
-                notify(&format!("Ping {target}"), out.lines().last().unwrap_or("done")).await;
+                notify(
+                    &format!("Ping {target}"),
+                    out.lines().last().unwrap_or("done"),
+                )
+                .await;
                 Ok(())
             }
             Err(e) => Err(e),
         },
         Action::SendFile(target) => {
             let pick = Command::new("zenity")
-                .args(["--file-selection", "--multiple", "--separator=\n", "--title=Send files via Tailscale"])
+                .args([
+                    "--file-selection",
+                    "--multiple",
+                    "--separator=\n",
+                    "--title=Send files via Tailscale",
+                ])
                 .stdin(Stdio::null())
                 .output()
                 .await;
             match pick {
                 Ok(o) if o.status.success() => {
-                    let files: Vec<String> = String::from_utf8_lossy(&o.stdout).lines().map(String::from).collect();
+                    let files: Vec<String> = String::from_utf8_lossy(&o.stdout)
+                        .lines()
+                        .map(String::from)
+                        .collect();
                     if files.is_empty() {
                         Ok(())
                     } else {
@@ -89,7 +105,8 @@ pub(crate) async fn perform(action: Action) {
                         args.push(&dest);
                         let r = ts(&args).await.map(|_| ());
                         if r.is_ok() {
-                            notify("File sent", &format!("{} file(s) to {target}", files.len())).await;
+                            notify("File sent", &format!("{} file(s) to {target}", files.len()))
+                                .await;
                         }
                         r
                     }
@@ -101,7 +118,10 @@ pub(crate) async fn perform(action: Action) {
         Action::Login(url) => {
             if url.is_empty() {
                 // ask the daemon to start an interactive login and open the URL it reports
-                let _ = Command::new("tailscale").args(["login"]).stdin(Stdio::null()).spawn();
+                let _ = Command::new("tailscale")
+                    .args(["login"])
+                    .stdin(Stdio::null())
+                    .spawn();
             } else {
                 let _ = Command::new("xdg-open").arg(url).spawn();
             }
@@ -122,4 +142,3 @@ pub(crate) async fn perform(action: Action) {
         notify("Tailscale error", &hint).await;
     }
 }
-

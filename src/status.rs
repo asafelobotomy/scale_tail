@@ -69,7 +69,11 @@ impl From<&RawNode> for Node {
     fn from(n: &RawNode) -> Self {
         let dns = n.dns_name.trim_end_matches('.').to_string();
         Node {
-            name: if n.host_name.is_empty() { dns.clone() } else { n.host_name.clone() },
+            name: if n.host_name.is_empty() {
+                dns.clone()
+            } else {
+                n.host_name.clone()
+            },
             dns,
             os: n.os.clone(),
             ip: n.ips.first().cloned().unwrap_or_default(),
@@ -108,7 +112,9 @@ pub(crate) struct Prefs {
 
 impl Prefs {
     pub(crate) fn advertises_exit_node(&self) -> bool {
-        self.advertise_routes.as_ref().is_some_and(|r| r.iter().any(|x| x == "0.0.0.0/0"))
+        self.advertise_routes
+            .as_ref()
+            .is_some_and(|r| r.iter().any(|x| x == "0.0.0.0/0"))
     }
 }
 
@@ -151,7 +157,11 @@ pub(crate) async fn ts(args: &[&str]) -> Result<String, String> {
         Ok(String::from_utf8_lossy(&out.stdout).into_owned())
     } else {
         let err = String::from_utf8_lossy(&out.stderr).trim().to_string();
-        Err(if err.is_empty() { format!("tailscale {} failed", args.join(" ")) } else { err })
+        Err(if err.is_empty() {
+            format!("tailscale {} failed", args.join(" "))
+        } else {
+            err
+        })
     }
 }
 
@@ -188,15 +198,41 @@ pub(crate) fn parse_status(stdout: &[u8], stderr: &[u8]) -> Status {
         other => State::Other(other.to_string()),
     };
     let mut peers: Vec<Node> = raw.peer.values().map(Node::from).collect();
-    peers.sort_by(|a, b| b.online.cmp(&a.online).then(a.name.to_lowercase().cmp(&b.name.to_lowercase())));
-    let login = raw.me.as_ref().and_then(|m| raw.user.get(&m.user_id.to_string())).map(|u| u.login_name.clone()).unwrap_or_default();
-    Status { state, me: raw.me.as_ref().map(Node::from), tailnet: raw.current_tailnet.map(|t| t.name).unwrap_or_default(), login, peers }
+    peers.sort_by(|a, b| {
+        b.online
+            .cmp(&a.online)
+            .then(a.name.to_lowercase().cmp(&b.name.to_lowercase()))
+    });
+    let login = raw
+        .me
+        .as_ref()
+        .and_then(|m| raw.user.get(&m.user_id.to_string()))
+        .map(|u| u.login_name.clone())
+        .unwrap_or_default();
+    Status {
+        state,
+        me: raw.me.as_ref().map(Node::from),
+        tailnet: raw.current_tailnet.map(|t| t.name).unwrap_or_default(),
+        login,
+        peers,
+    }
 }
 
 pub(crate) async fn fetch_status() -> Status {
-    match Command::new("tailscale").args(["status", "--json"]).stdin(Stdio::null()).output().await {
+    match Command::new("tailscale")
+        .args(["status", "--json"])
+        .stdin(Stdio::null())
+        .output()
+        .await
+    {
         Ok(o) => parse_status(&o.stdout, &o.stderr),
-        Err(e) => Status { state: State::Unavailable(format!("tailscale CLI not found: {e}")), me: None, tailnet: String::new(), login: String::new(), peers: vec![] },
+        Err(e) => Status {
+            state: State::Unavailable(format!("tailscale CLI not found: {e}")),
+            me: None,
+            tailnet: String::new(),
+            login: String::new(),
+            peers: vec![],
+        },
     }
 }
 
@@ -204,23 +240,56 @@ pub(crate) async fn fetch_status() -> Status {
 /// instead of asking `tailscale debug prefs` and `switch --list` again: those
 /// change only through our own actions or rarely, so they are re-read less often.
 pub(crate) async fn fetch(prev: Option<&Snapshot>) -> Snapshot {
-    let Status { state, me, tailnet, peers, .. } = fetch_status().await;
+    let Status {
+        state,
+        me,
+        tailnet,
+        peers,
+        ..
+    } = fetch_status().await;
     if let State::Unavailable(_) = state {
-        return Snapshot { state, me, tailnet, peers, prefs: Prefs::default(), accounts: vec![], app: load_settings() };
+        return Snapshot {
+            state,
+            me,
+            tailnet,
+            peers,
+            prefs: Prefs::default(),
+            accounts: vec![],
+            app: load_settings(),
+        };
     }
     let (prefs, accounts) = match prev {
         Some(p) => (p.prefs.clone(), p.accounts.clone()),
         None => (
-            ts(&["debug", "prefs"]).await.ok().and_then(|o| serde_json::from_str(&o).ok()).unwrap_or_default(),
-            ts(&["switch", "--list"]).await.map(|o| parse_accounts(&o)).unwrap_or_default(),
+            ts(&["debug", "prefs"])
+                .await
+                .ok()
+                .and_then(|o| serde_json::from_str(&o).ok())
+                .unwrap_or_default(),
+            ts(&["switch", "--list"])
+                .await
+                .map(|o| parse_accounts(&o))
+                .unwrap_or_default(),
         ),
     };
-    Snapshot { state, me, tailnet, peers, prefs, accounts, app: load_settings() }
+    Snapshot {
+        state,
+        me,
+        tailnet,
+        peers,
+        prefs,
+        accounts,
+        app: load_settings(),
+    }
 }
 
 /// The address `tailscale set --exit-node` takes for a peer (as the tray menu uses).
 pub(crate) fn exit_target(n: &Node) -> String {
-    if n.dns.is_empty() { n.ip.clone() } else { n.dns.clone() }
+    if n.dns.is_empty() {
+        n.ip.clone()
+    } else {
+        n.dns.clone()
+    }
 }
 
 /// `scale_tail status --json`: a small, stable summary for scripts and the uQ
@@ -259,8 +328,13 @@ pub(crate) fn parse_accounts(out: &str) -> Vec<Account> {
             }
             let active = f[2].ends_with('*');
             let login_name = f[2].trim_end_matches('*').to_string();
-            Some(Account { id: f[0].to_string(), label: format!("{login_name} ({})", f[1]), tailnet: f[1].to_string(), login_name, active })
+            Some(Account {
+                id: f[0].to_string(),
+                label: format!("{login_name} ({})", f[1]),
+                tailnet: f[1].to_string(),
+                login_name,
+                active,
+            })
         })
         .collect()
 }
-

@@ -4,7 +4,9 @@ use super::*;
 
 /// Decode an RGBA PNG into the ARGB32 (network order) layout StatusNotifierItem expects.
 pub(crate) fn decode_icon(bytes: &[u8]) -> ksni::Icon {
-    let mut reader = png::Decoder::new(std::io::Cursor::new(bytes)).read_info().expect("valid png");
+    let mut reader = png::Decoder::new(std::io::Cursor::new(bytes))
+        .read_info()
+        .expect("valid png");
     let mut buf = vec![0; reader.output_buffer_size().expect("png size")];
     let info = reader.next_frame(&mut buf).expect("png frame");
     let data = buf[..info.buffer_size()]
@@ -13,7 +15,11 @@ pub(crate) fn decode_icon(bytes: &[u8]) -> ksni::Icon {
         .iter()
         .flat_map(|&[r, g, b, a]| [a, r, g, b])
         .collect();
-    ksni::Icon { width: info.width as i32, height: info.height as i32, data }
+    ksni::Icon {
+        width: info.width as i32,
+        height: info.height as i32,
+        data,
+    }
 }
 
 pub(crate) struct TsTray {
@@ -23,7 +29,10 @@ pub(crate) struct TsTray {
 }
 
 impl TsTray {
-    pub(crate) fn act(&self, a: impl Fn() -> Action + Send + 'static) -> Box<dyn Fn(&mut Self) + Send> {
+    pub(crate) fn act(
+        &self,
+        a: impl Fn() -> Action + Send + 'static,
+    ) -> Box<dyn Fn(&mut Self) + Send> {
         let tx = self.tx.clone();
         Box::new(move |_| {
             let _ = tx.send(a());
@@ -31,18 +40,30 @@ impl TsTray {
     }
 
     pub(crate) fn label(text: impl Into<String>) -> MenuItem<Self> {
-        StandardItem { label: text.into(), enabled: false, ..Default::default() }.into()
+        StandardItem {
+            label: text.into(),
+            enabled: false,
+            ..Default::default()
+        }
+        .into()
     }
 
     pub(crate) fn exit_node_menu(&self) -> MenuItem<Self> {
         let exits: Vec<&Node> = self.snap.peers.iter().filter(|p| p.can_exit).collect();
-        let selected = exits.iter().position(|p| p.is_exit).map(|i| i + 1).unwrap_or(0);
+        let selected = exits
+            .iter()
+            .position(|p| p.is_exit)
+            .map(|i| i + 1)
+            .unwrap_or(0);
         let title = match exits.iter().find(|p| p.is_exit) {
             Some(p) => format!("Exit node: {}", p.name),
             None => "Exit node: none".to_string(),
         };
 
-        let mut options = vec![RadioItem { label: "None".into(), ..Default::default() }];
+        let mut options = vec![RadioItem {
+            label: "None".into(),
+            ..Default::default()
+        }];
         for p in &exits {
             let dot = if p.online { "●" } else { "○" };
             options.push(RadioItem {
@@ -83,51 +104,112 @@ impl TsTray {
                 .into(),
             );
         }
-        SubMenu { label: title, submenu, ..Default::default() }.into()
+        SubMenu {
+            label: title,
+            submenu,
+            ..Default::default()
+        }
+        .into()
     }
 
-    pub(crate) fn check(&self, label: &str, checked: bool, next: impl Fn(bool) -> Action + Send + 'static) -> MenuItem<Self> {
-        CheckmarkItem { label: label.into(), checked, activate: self.act(move || next(!checked)), ..Default::default() }.into()
+    pub(crate) fn check(
+        &self,
+        label: &str,
+        checked: bool,
+        next: impl Fn(bool) -> Action + Send + 'static,
+    ) -> MenuItem<Self> {
+        CheckmarkItem {
+            label: label.into(),
+            checked,
+            activate: self.act(move || next(!checked)),
+            ..Default::default()
+        }
+        .into()
     }
 
     pub(crate) fn settings_menu(&self) -> MenuItem<Self> {
         let p = &self.snap.prefs;
         let items = vec![
-            self.check("Start on login", self.snap.app.autostart, Action::SetAutostart),
-            self.check("Auto-connect on launch", self.snap.app.autoconnect, Action::SetAutoconnect),
-            self.check("Check for updates automatically", self.snap.app.update_check, Action::SetUpdateCheck),
+            self.check(
+                "Start on login",
+                self.snap.app.autostart,
+                Action::SetAutostart,
+            ),
+            self.check(
+                "Auto-connect on launch",
+                self.snap.app.autoconnect,
+                Action::SetAutoconnect,
+            ),
+            self.check(
+                "Check for updates automatically",
+                self.snap.app.update_check,
+                Action::SetUpdateCheck,
+            ),
             MenuItem::Separator,
-            self.check("Use Tailscale DNS", p.corp_dns, |v| Action::SetPref("accept-dns", v)),
-            self.check("Accept subnet routes", p.route_all, |v| Action::SetPref("accept-routes", v)),
-            self.check("Allow LAN access with exit node", p.exit_node_allow_lan_access, |v| {
-                Action::SetPref("exit-node-allow-lan-access", v)
+            self.check("Use Tailscale DNS", p.corp_dns, |v| {
+                Action::SetPref("accept-dns", v)
             }),
-            self.check("Shields up (block incoming)", p.shields_up, |v| Action::SetPref("shields-up", v)),
-            self.check("Tailscale SSH server", p.run_ssh, |v| Action::SetPref("ssh", v)),
-            self.check("Advertise as exit node", p.advertises_exit_node(), |v| Action::SetPref("advertise-exit-node", v)),
+            self.check("Accept subnet routes", p.route_all, |v| {
+                Action::SetPref("accept-routes", v)
+            }),
+            self.check(
+                "Allow LAN access with exit node",
+                p.exit_node_allow_lan_access,
+                |v| Action::SetPref("exit-node-allow-lan-access", v),
+            ),
+            self.check("Shields up (block incoming)", p.shields_up, |v| {
+                Action::SetPref("shields-up", v)
+            }),
+            self.check("Tailscale SSH server", p.run_ssh, |v| {
+                Action::SetPref("ssh", v)
+            }),
+            self.check("Advertise as exit node", p.advertises_exit_node(), |v| {
+                Action::SetPref("advertise-exit-node", v)
+            }),
         ];
-        SubMenu { label: "Settings".into(), icon_name: "configure".into(), submenu: items, ..Default::default() }.into()
+        SubMenu {
+            label: "Settings".into(),
+            icon_name: "configure".into(),
+            submenu: items,
+            ..Default::default()
+        }
+        .into()
     }
 
     pub(crate) fn accounts_menu(&self) -> Option<MenuItem<Self>> {
         if self.snap.accounts.len() < 2 {
             return None;
         }
-        let selected = self.snap.accounts.iter().position(|a| a.active).unwrap_or(0);
+        let selected = self
+            .snap
+            .accounts
+            .iter()
+            .position(|a| a.active)
+            .unwrap_or(0);
         let ids: Vec<String> = self.snap.accounts.iter().map(|a| a.id.clone()).collect();
         let tx = self.tx.clone();
-        let options = self.snap.accounts.iter().map(|a| RadioItem { label: a.label.clone(), ..Default::default() }).collect();
+        let options = self
+            .snap
+            .accounts
+            .iter()
+            .map(|a| RadioItem {
+                label: a.label.clone(),
+                ..Default::default()
+            })
+            .collect();
         Some(
             SubMenu {
                 label: "Account".into(),
-                submenu: vec![RadioGroup {
-                    selected,
-                    select: Box::new(move |_, i| {
-                        let _ = tx.send(Action::SwitchAccount(ids[i].clone()));
-                    }),
-                    options,
-                }
-                .into()],
+                submenu: vec![
+                    RadioGroup {
+                        selected,
+                        select: Box::new(move |_, i| {
+                            let _ = tx.send(Action::SwitchAccount(ids[i].clone()));
+                        }),
+                        options,
+                    }
+                    .into(),
+                ],
                 ..Default::default()
             }
             .into(),
@@ -166,7 +248,11 @@ impl TsTray {
                         .into(),
                     );
                     if p.online {
-                        let target = if p.dns.is_empty() { p.ip.clone() } else { p.dns.clone() };
+                        let target = if p.dns.is_empty() {
+                            p.ip.clone()
+                        } else {
+                            p.dns.clone()
+                        };
                         let t2 = target.clone();
                         sub.push(MenuItem::Separator);
                         sub.push(
@@ -188,7 +274,12 @@ impl TsTray {
                             .into(),
                         );
                     }
-                    SubMenu { label: format!("{dot} {}", p.name), submenu: sub, ..Default::default() }.into()
+                    SubMenu {
+                        label: format!("{dot} {}", p.name),
+                        submenu: sub,
+                        ..Default::default()
+                    }
+                    .into()
                 })
                 .collect()
         };
@@ -216,8 +307,16 @@ impl ksni::Tray for TsTray {
                 decode_icon(include_bytes!("../packaging/tray_off.png")),
             )
         });
-        let icon = if self.snap.state == State::Running { on } else { off };
-        vec![ksni::Icon { width: icon.width, height: icon.height, data: icon.data.clone() }]
+        let icon = if self.snap.state == State::Running {
+            on
+        } else {
+            off
+        };
+        vec![ksni::Icon {
+            width: icon.width,
+            height: icon.height,
+            data: icon.data.clone(),
+        }]
     }
     fn tool_tip(&self) -> ksni::ToolTip {
         let desc = match &self.snap.state {
@@ -227,7 +326,11 @@ impl ksni::Tray for TsTray {
             State::Unavailable(e) => e.clone(),
             State::Other(s) => s.clone(),
         };
-        ksni::ToolTip { title: "Tailscale".into(), description: desc, ..Default::default() }
+        ksni::ToolTip {
+            title: "Tailscale".into(),
+            description: desc,
+            ..Default::default()
+        }
     }
 
     fn menu(&self) -> Vec<MenuItem<Self>> {
@@ -333,7 +436,10 @@ impl ksni::Tray for TsTray {
             }
             .into(),
         );
-        m.push(Self::label(concat!("scale_tail v", env!("CARGO_PKG_VERSION"))));
+        m.push(Self::label(concat!(
+            "scale_tail v",
+            env!("CARGO_PKG_VERSION")
+        )));
         m.push(
             StandardItem {
                 label: "Quit".into(),
@@ -346,4 +452,3 @@ impl ksni::Tray for TsTray {
         m
     }
 }
-

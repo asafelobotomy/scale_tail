@@ -88,16 +88,34 @@ pub enum ExitChoice {
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Cmd {
-    Status { full: bool },
+    Status {
+        full: bool,
+    },
     ConfigShow,
-    ConfigSet { key: Key, value: bool, dry_run: bool },
-    ExitNode { choice: ExitChoice, dry_run: bool },
+    ConfigSet {
+        key: Key,
+        value: bool,
+        dry_run: bool,
+    },
+    ExitNode {
+        choice: ExitChoice,
+        dry_run: bool,
+    },
     Accounts,
-    Switch { id: String, dry_run: bool },
-    Logout { dry_run: bool },
+    Switch {
+        id: String,
+        dry_run: bool,
+    },
+    Logout {
+        dry_run: bool,
+    },
     Connect,
     Disconnect,
-    Ping { target: String, count: u32, stream: bool },
+    Ping {
+        target: String,
+        count: u32,
+        stream: bool,
+    },
     UpdateCheck,
 }
 
@@ -125,7 +143,8 @@ pub fn valid_target(t: &str) -> bool {
     !b.is_empty()
         && b.len() <= 253
         && b[0].is_ascii_alphanumeric()
-        && b.iter().all(|c| c.is_ascii_alphanumeric() || matches!(c, b'.' | b':' | b'-'))
+        && b.iter()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'.' | b':' | b'-'))
 }
 
 fn valid_account_id(t: &str) -> bool {
@@ -135,8 +154,22 @@ fn valid_account_id(t: &str) -> bool {
 /// Reads the arguments of a command that is not the tray. `Ok(None)` means "not one of ours":
 /// the arguments start the tray, as they always did.
 pub fn parse(args: &[String]) -> Result<Option<Cmd>, String> {
-    let Some(first) = args.first().map(String::as_str) else { return Ok(None) };
-    if !matches!(first, "status" | "config" | "exit-node" | "accounts" | "switch" | "logout" | "connect" | "disconnect" | "ping" | "update") {
+    let Some(first) = args.first().map(String::as_str) else {
+        return Ok(None);
+    };
+    if !matches!(
+        first,
+        "status"
+            | "config"
+            | "exit-node"
+            | "accounts"
+            | "switch"
+            | "logout"
+            | "connect"
+            | "disconnect"
+            | "ping"
+            | "update"
+    ) {
         return Ok(None);
     }
     let mut json = false;
@@ -163,7 +196,13 @@ pub fn parse(args: &[String]) -> Result<Option<Cmd>, String> {
     if !json {
         return Err(format!("{first} needs --json"));
     }
-    let only_with = |ok: bool, what: &str| if ok { Ok(()) } else { Err(format!("{what} only applies to {}", what_it_applies(what))) };
+    let only_with = |ok: bool, what: &str| {
+        if ok {
+            Ok(())
+        } else {
+            Err(format!("{what} only applies to {}", what_it_applies(what)))
+        }
+    };
     // Options that don't belong to the command are refused, not ignored.
     let cmd = match (first, pos.as_slice()) {
         ("status", []) => Cmd::Status { full },
@@ -175,7 +214,11 @@ pub fn parse(args: &[String]) -> Result<Option<Cmd>, String> {
                 "false" | "off" => false,
                 v => return Err(format!("{v} is not true or false")),
             };
-            Cmd::ConfigSet { key, value, dry_run }
+            Cmd::ConfigSet {
+                key,
+                value,
+                dry_run,
+            }
         }
         ("config", _) => return Err("config needs show or set <key> <true|false>".into()),
         ("exit-node", [t]) => {
@@ -189,7 +232,10 @@ pub fn parse(args: &[String]) -> Result<Option<Cmd>, String> {
         }
         ("exit-node", _) => return Err("exit-node needs a device, none or suggested".into()),
         ("accounts", []) => Cmd::Accounts,
-        ("switch", [id]) if valid_account_id(id) => Cmd::Switch { id: id.to_string(), dry_run },
+        ("switch", [id]) if valid_account_id(id) => Cmd::Switch {
+            id: id.to_string(),
+            dry_run,
+        },
         ("switch", _) => return Err("switch needs an account id (from accounts)".into()),
         ("logout", []) => Cmd::Logout { dry_run },
         ("connect", []) => Cmd::Connect,
@@ -199,7 +245,11 @@ pub fn parse(args: &[String]) -> Result<Option<Cmd>, String> {
             if !(1..=10).contains(&count) {
                 return Err("--count is 1 to 10".into());
             }
-            Cmd::Ping { target: t.to_string(), count, stream }
+            Cmd::Ping {
+                target: t.to_string(),
+                count,
+                stream,
+            }
         }
         ("ping", _) => return Err("ping needs a device name or address".into()),
         ("update", ["check"]) => Cmd::UpdateCheck,
@@ -208,11 +258,21 @@ pub fn parse(args: &[String]) -> Result<Option<Cmd>, String> {
     };
     only_with(!full || matches!(cmd, Cmd::Status { .. }), "--full")?;
     only_with(
-        !dry_run || matches!(cmd, Cmd::ConfigSet { .. } | Cmd::ExitNode { .. } | Cmd::Switch { .. } | Cmd::Logout { .. }),
+        !dry_run
+            || matches!(
+                cmd,
+                Cmd::ConfigSet { .. }
+                    | Cmd::ExitNode { .. }
+                    | Cmd::Switch { .. }
+                    | Cmd::Logout { .. }
+            ),
         "--dry-run",
     )?;
     only_with(!stream || matches!(cmd, Cmd::Ping { .. }), "--stream")?;
-    only_with(count.is_none() || matches!(cmd, Cmd::Ping { .. }), "--count")?;
+    only_with(
+        count.is_none() || matches!(cmd, Cmd::Ping { .. }),
+        "--count",
+    )?;
     Ok(Some(cmd))
 }
 
@@ -228,13 +288,22 @@ fn what_it_applies(opt: &str) -> &'static str {
 // ---------- commands ----------
 
 pub async fn run(cmd: Cmd) -> i32 {
-    if let Cmd::Ping { target, count, stream: true } = &cmd {
+    if let Cmd::Ping {
+        target,
+        count,
+        stream: true,
+    } = &cmd
+    {
         return ping_stream(target, *count).await;
     }
     let (doc, code) = match cmd {
         Cmd::Status { full } => status(full).await,
         Cmd::ConfigShow => config_show().await,
-        Cmd::ConfigSet { key, value, dry_run } => config_set(key, value, dry_run).await,
+        Cmd::ConfigSet {
+            key,
+            value,
+            dry_run,
+        } => config_set(key, value, dry_run).await,
         Cmd::ExitNode { choice, dry_run } => exit_node(choice, dry_run).await,
         Cmd::Accounts => accounts().await,
         Cmd::Switch { id, dry_run } => switch(&id, dry_run).await,
@@ -257,9 +326,31 @@ async fn status(full: bool) -> (Value, i32) {
         let d = doc.as_object_mut().expect("status is an object");
         let reachable = !matches!(s.state, State::Unavailable(_));
         d.insert("account".into(), json!(s.login));
-        d.insert("peers".into(), json!(s.peers.iter().map(node_json).collect::<Vec<_>>()));
-        d.insert("prefs".into(), if reachable { read_prefs().await.ok().map(|p| prefs_json(&p)).into() } else { Value::Null });
-        d.insert("accounts".into(), json!(if reachable { read_profiles().await } else { vec![] }.iter().map(account_json).collect::<Vec<_>>()));
+        d.insert(
+            "peers".into(),
+            json!(s.peers.iter().map(node_json).collect::<Vec<_>>()),
+        );
+        d.insert(
+            "prefs".into(),
+            if reachable {
+                read_prefs().await.ok().map(|p| prefs_json(&p)).into()
+            } else {
+                Value::Null
+            },
+        );
+        d.insert(
+            "accounts".into(),
+            json!(
+                if reachable {
+                    read_profiles().await
+                } else {
+                    vec![]
+                }
+                .iter()
+                .map(account_json)
+                .collect::<Vec<_>>()
+            ),
+        );
         d.insert("app".into(), app_status());
     }
     (doc, 0)
@@ -269,20 +360,29 @@ fn app_status() -> Value {
     json!({
         "version": env!("CARGO_PKG_VERSION"),
         "settings": app_json(&load_settings()),
-        "appimage": std::env::var_os("APPIMAGE").is_some(),
     })
 }
 
 async fn config_show() -> (Value, i32) {
     let state = fetch_status().await.state;
     let (tailscale, error) = match &state {
-        State::Unavailable(e) => (Value::Null, if e.is_empty() { "Tailscale isn't running".to_string() } else { e.clone() }),
+        State::Unavailable(e) => (
+            Value::Null,
+            if e.is_empty() {
+                "Tailscale isn't running".to_string()
+            } else {
+                e.clone()
+            },
+        ),
         _ => match read_prefs().await {
             Ok(p) => (prefs_json(&p), String::new()),
             Err(e) => (Value::Null, e),
         },
     };
-    (json!({ "version": 1, "state": state_name(&state), "app": app_json(&load_settings()), "tailscale": tailscale, "error": error }), 0)
+    (
+        json!({ "version": 1, "state": state_name(&state), "app": app_json(&load_settings()), "tailscale": tailscale, "error": error }),
+        0,
+    )
 }
 
 async fn config_set(key: Key, value: bool, dry_run: bool) -> (Value, i32) {
@@ -295,7 +395,9 @@ async fn config_set(key: Key, value: bool, dry_run: bool) -> (Value, i32) {
         read_prefs().await.ok().map(|p| prefs_value(&p, key))
     };
     if dry_run {
-        let Some(current) = current else { return refuse("Tailscale isn't running, so its settings can't be read or changed.") };
+        let Some(current) = current else {
+            return refuse("Tailscale isn't running, so its settings can't be read or changed.");
+        };
         if current == value {
             return plan(if value { "Already on" } else { "Already off" }, vec![]);
         }
@@ -315,7 +417,9 @@ async fn config_set(key: Key, value: bool, dry_run: bool) -> (Value, i32) {
         }
     };
     match result {
-        Ok(()) => ok(json!({ "key": key.name(), "value": value, "changed": current != Some(value) })),
+        Ok(()) => {
+            ok(json!({ "key": key.name(), "value": value, "changed": current != Some(value) }))
+        }
         Err(e) => failure(e),
     }
 }
@@ -324,14 +428,27 @@ async fn config_set(key: Key, value: bool, dry_run: bool) -> (Value, i32) {
 async fn suggested() -> Result<String, String> {
     let out = ts(&["exit-node", "suggest"]).await?;
     let line = out.lines().find(|l| !l.trim().is_empty()).unwrap_or("");
-    let name = line.split_once(':').map(|(_, n)| n).unwrap_or(line).trim().trim_end_matches('.');
-    if name.is_empty() { Err("Tailscale has no suggestion right now.".into()) } else { Ok(name.to_string()) }
+    let name = line
+        .split_once(':')
+        .map(|(_, n)| n)
+        .unwrap_or(line)
+        .trim()
+        .trim_end_matches('.');
+    if name.is_empty() {
+        Err("Tailscale has no suggestion right now.".into())
+    } else {
+        Ok(name.to_string())
+    }
 }
 
 async fn exit_node(choice: ExitChoice, dry_run: bool) -> (Value, i32) {
     let s = fetch_status().await;
     if let State::Unavailable(e) = &s.state {
-        let why = if e.is_empty() { "Tailscale isn't running.".to_string() } else { e.clone() };
+        let why = if e.is_empty() {
+            "Tailscale isn't running.".to_string()
+        } else {
+            e.clone()
+        };
         return if dry_run { refuse(why) } else { failure(why) };
     }
     let using = s.peers.iter().find(|p| p.is_exit).cloned();
@@ -340,24 +457,46 @@ async fn exit_node(choice: ExitChoice, dry_run: bool) -> (Value, i32) {
             ExitChoice::None => match using {
                 Some(p) => plan(
                     format!("Stop using {}", p.name),
-                    vec![change("Exit node", format!("Stop sending your internet traffic through {}", p.name), "Websites see this computer's own address again.", true)],
+                    vec![change(
+                        "Exit node",
+                        format!("Stop sending your internet traffic through {}", p.name),
+                        "Websites see this computer's own address again.",
+                        true,
+                    )],
                 ),
                 None => plan("No exit node is in use", vec![]),
             },
             ExitChoice::Suggested => match suggested().await {
                 Ok(name) => plan(
                     format!("Use {name}"),
-                    vec![change("Exit node", format!("Send all your internet traffic through {name}"), "Tailscale picks the best one for you, and may pick another later.", true)],
+                    vec![change(
+                        "Exit node",
+                        format!("Send all your internet traffic through {name}"),
+                        "Tailscale picks the best one for you, and may pick another later.",
+                        true,
+                    )],
                 ),
                 Err(e) => refuse(e),
             },
-            ExitChoice::Node(t) => match s.peers.iter().find(|p| p.can_exit && (&exit_target(p) == t || &p.dns == t || &p.ip == t)) {
+            ExitChoice::Node(t) => match s
+                .peers
+                .iter()
+                .find(|p| p.can_exit && (&exit_target(p) == t || &p.dns == t || &p.ip == t))
+            {
                 None => refuse("That device isn't offering to be an exit node."),
-                Some(p) if !p.online => refuse(format!("{} is offline, so your internet would stop working.", p.name)),
+                Some(p) if !p.online => refuse(format!(
+                    "{} is offline, so your internet would stop working.",
+                    p.name
+                )),
                 Some(p) if p.is_exit => plan(format!("Already using {}", p.name), vec![]),
                 Some(p) => plan(
                     format!("Use {}", p.name),
-                    vec![change("Exit node", format!("Send all your internet traffic through {}", p.name), "Websites see that device's address. Local network access follows the setting under Network.", true)],
+                    vec![change(
+                        "Exit node",
+                        format!("Send all your internet traffic through {}", p.name),
+                        "Websites see that device's address. Local network access follows the setting under Network.",
+                        true,
+                    )],
                 ),
             },
         };
@@ -368,13 +507,18 @@ async fn exit_node(choice: ExitChoice, dry_run: bool) -> (Value, i32) {
         ExitChoice::Node(t) => format!("--exit-node={t}"),
     };
     match ts(&["set", &arg]).await {
-        Ok(_) => ok(json!({ "exit_node": match choice { ExitChoice::Node(t) => json!(t), ExitChoice::Suggested => json!("suggested"), ExitChoice::None => Value::Null } })),
+        Ok(_) => ok(
+            json!({ "exit_node": match choice { ExitChoice::Node(t) => json!(t), ExitChoice::Suggested => json!("suggested"), ExitChoice::None => Value::Null } }),
+        ),
         Err(e) => failure(e),
     }
 }
 
 async fn accounts() -> (Value, i32) {
-    (json!({ "version": 1, "accounts": read_profiles().await.iter().map(account_json).collect::<Vec<_>>() }), 0)
+    (
+        json!({ "version": 1, "accounts": read_profiles().await.iter().map(account_json).collect::<Vec<_>>() }),
+        0,
+    )
 }
 
 async fn switch(id: &str, dry_run: bool) -> (Value, i32) {
@@ -389,7 +533,12 @@ async fn switch(id: &str, dry_run: bool) -> (Value, i32) {
         }
         return plan(
             format!("Switch to {}", a.label),
-            vec![change("Account", format!("Switch to {}", a.label), "Tailscale reconnects under that account. Its devices and settings replace the current ones.", true)],
+            vec![change(
+                "Account",
+                format!("Switch to {}", a.label),
+                "Tailscale reconnects under that account. Its devices and settings replace the current ones.",
+                true,
+            )],
         );
     }
     match ts(&["switch", id]).await {
@@ -415,10 +564,26 @@ async fn logout(dry_run: bool) -> (Value, i32) {
             Err(e) => failure(e),
         };
     }
-    let place = if s.tailnet.is_empty() { "your tailnet".to_string() } else { s.tailnet.clone() };
-    let mut changes = vec![change("Account", "Sign out of Tailscale on this computer", format!("It leaves {place}, and other devices stop seeing it. Signing in again in a browser brings it back."), true)];
+    let place = if s.tailnet.is_empty() {
+        "your tailnet".to_string()
+    } else {
+        s.tailnet.clone()
+    };
+    let mut changes = vec![change(
+        "Account",
+        "Sign out of Tailscale on this computer",
+        format!(
+            "It leaves {place}, and other devices stop seeing it. Signing in again in a browser brings it back."
+        ),
+        true,
+    )];
     if let Some(p) = s.peers.iter().find(|p| p.is_exit) {
-        changes.push(change("Exit node", format!("Stop using {} as the exit node", p.name), "Your internet traffic goes out directly again.", true));
+        changes.push(change(
+            "Exit node",
+            format!("Stop using {} as the exit node", p.name),
+            "Your internet traffic goes out directly again.",
+            true,
+        ));
     }
     plan("Sign out of Tailscale", changes)
 }
@@ -428,10 +593,18 @@ async fn logout(dry_run: bool) -> (Value, i32) {
 async fn connect(on: bool) -> (Value, i32) {
     let s = fetch_status().await;
     match (&s.state, on) {
-        (State::Running, true) | (State::Stopped, false) => return ok(json!({ "connected": on, "changed": false })),
+        (State::Running, true) | (State::Stopped, false) => {
+            return ok(json!({ "connected": on, "changed": false }));
+        }
         (State::Running | State::Stopped, _) => {}
         (State::NeedsLogin(_), _) => return failure("Sign in to Tailscale first."),
-        (State::Unavailable(e), _) => return failure(if e.is_empty() { "Tailscale isn't running." } else { e }),
+        (State::Unavailable(e), _) => {
+            return failure(if e.is_empty() {
+                "Tailscale isn't running."
+            } else {
+                e
+            });
+        }
         (State::Other(_), _) => return failure("Tailscale is busy; try again in a moment."),
     }
     match ts(&[if on { "up" } else { "down" }]).await {

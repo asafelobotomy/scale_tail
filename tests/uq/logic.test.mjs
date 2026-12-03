@@ -132,7 +132,7 @@ const fullStatus = (o = {}) => ({
     peers: [peer(), peer({ name: "nas", target: "100.64.0.3", ip: "100.64.0.3", online: false }), peer({ name: "phone", os: "android", exit_node_option: false })],
     prefs: { accept_routes: true, lan_access: false, accept_dns: true, shields_up: false, ssh: false, advertise_exit_node: false },
     accounts: [{ id: "ab1", account: "me@example.com", tailnet: "example.com", active: true }, { id: "cd2", account: "me@work.example", tailnet: "work.example", active: false }],
-    app: { version: "0.7.0", settings: { autostart: false, auto_connect: true, update_check: true }, appimage: false },
+    app: { version: "0.7.0", settings: { autostart: false, auto_connect: true, update_check: true } },
     ...o,
   },
 });

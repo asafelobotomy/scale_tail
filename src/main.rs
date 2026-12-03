@@ -11,14 +11,14 @@ mod tray;
 #[rustfmt::skip]
 mod uq_consts; // uQ's native/uq-consts, vendored unchanged
 
-use ksni::menu::*;
 use ksni::TrayMethods;
+use ksni::menu::*;
 use serde::Deserialize;
 use std::collections::HashMap;
 use std::process::Stdio;
 use std::time::Duration;
 use tokio::process::Command;
-use tokio::sync::mpsc::{unbounded_channel, UnboundedSender};
+use tokio::sync::mpsc::{UnboundedSender, unbounded_channel};
 
 use actions::*;
 use settings::*;
@@ -34,7 +34,11 @@ async fn uq_running() -> bool {
         let name = zbus::names::BusName::try_from(uq_consts::dbus::DESKTOP_NAME).ok()?;
         dbus.name_has_owner(name).await.ok()
     };
-    tokio::time::timeout(Duration::from_secs(2), check).await.ok().flatten().unwrap_or(false)
+    tokio::time::timeout(Duration::from_secs(2), check)
+        .await
+        .ok()
+        .flatten()
+        .unwrap_or(false)
 }
 
 /// The session-bus name the tray owns, so only one runs per session.
@@ -44,8 +48,13 @@ const INSTANCE_NAME: &str = "io.github.asafelobotomy.scale_tail";
 /// tray already owns it (a second one would show a second icon). The connection must be kept for
 /// the tray's lifetime. Without a session bus the tray starts anyway.
 async fn claim_instance() -> Result<Option<zbus::Connection>, ()> {
-    let Ok(conn) = zbus::Connection::session().await else { return Ok(None) };
-    match conn.request_name_with_flags(INSTANCE_NAME, zbus::fdo::RequestNameFlags::DO_NOT_QUEUE).await {
+    let Ok(conn) = zbus::Connection::session().await else {
+        return Ok(None);
+    };
+    match conn
+        .request_name_with_flags(INSTANCE_NAME, zbus::fdo::RequestNameFlags::DO_NOT_QUEUE)
+        .await
+    {
         Ok(_) => Ok(Some(conn)),
         Err(zbus::Error::NameTaken) => Err(()),
         Err(_) => Ok(None),
@@ -64,7 +73,9 @@ fn cli_command(args: &[String]) -> Result<Cli, String> {
     }
     // `open` starts the tray even under uQ (the launcher entry runs it). Other arguments are
     // ignored, as they always were, so existing launchers keep working.
-    Ok(Cli::Tray { force: args.iter().any(|a| a == "--tray" || a == "open") })
+    Ok(Cli::Tray {
+        force: args.iter().any(|a| a == "--tray" || a == "open"),
+    })
 }
 
 #[tokio::main(flavor = "current_thread")]
@@ -77,7 +88,9 @@ async fn main() {
     match cli_command(&args) {
         Ok(Cli::Tray { force }) => {
             if !force && uq_running().await {
-                eprintln!("scale_tail: uQ is running and shows Tailscale in quick settings; not starting the tray (use --tray to start it anyway)");
+                eprintln!(
+                    "scale_tail: uQ is running and shows Tailscale in quick settings; not starting the tray (use --tray to start it anyway)"
+                );
                 return;
             }
         }
@@ -98,7 +111,11 @@ async fn main() {
         perform(Action::Connect).await;
     }
     let mut last = fetch(None).await;
-    let tray = TsTray { snap: last.clone(), update: None, tx: tx.clone() };
+    let tray = TsTray {
+        snap: last.clone(),
+        update: None,
+        tx: tx.clone(),
+    };
     let handle = match tray.spawn().await {
         Ok(h) => h,
         Err(e) => {
@@ -149,12 +166,12 @@ async fn main() {
                 Ok(found) => {
                     if let Some(u) = &found {
                         if manual || notified.as_deref() != Some(&u.version) {
-                            let how = if std::env::var_os("APPIMAGE").is_some() {
-                                "Update through your AppImage launcher or AppImageUpdate, or download it from the release page."
-                            } else {
-                                "Click the tray menu to open the release page."
-                            };
-                            notify("scale_tail update available", &format!("Version {} is out. {how}", u.version)).await;
+                            let how = "Update through your package manager (bindleUP on uQ), or click the tray menu to open the release page.";
+                            notify(
+                                "scale_tail update available",
+                                &format!("Version {} is out. {how}", u.version),
+                            )
+                            .await;
                             notified = Some(u.version.clone());
                         }
                     } else if manual {
@@ -232,14 +249,20 @@ mod tests {
         assert!(v["self"].is_null());
         assert_eq!(v["exit_nodes"].as_array().unwrap().len(), 0);
 
-        let v = status_json(&parse_status(br#"{"BackendState":"NeedsLogin","AuthURL":"https://login.tailscale.com/a/x"}"#, b""));
+        let v = status_json(&parse_status(
+            br#"{"BackendState":"NeedsLogin","AuthURL":"https://login.tailscale.com/a/x"}"#,
+            b"",
+        ));
         assert_eq!(v["state"], "needs_login");
         assert_eq!(v["message"], "https://login.tailscale.com/a/x");
     }
 
     #[test]
     fn status_json_unavailable_keeps_stderr() {
-        let v = status_json(&parse_status(b"", b"failed to connect to local tailscaled\n"));
+        let v = status_json(&parse_status(
+            b"",
+            b"failed to connect to local tailscaled\n",
+        ));
         assert_eq!(v["state"], "unavailable");
         assert_eq!(v["connected"], false);
         assert_eq!(v["message"], "failed to connect to local tailscaled");
@@ -251,11 +274,17 @@ mod tests {
         assert_eq!(cli_command(&a(&[])), Ok(Cli::Tray { force: false }));
         assert_eq!(cli_command(&a(&["--tray"])), Ok(Cli::Tray { force: true }));
         assert_eq!(cli_command(&a(&["open"])), Ok(Cli::Tray { force: true }));
-        assert_eq!(cli_command(&a(&["status", "--json"])), Ok(Cli::Run(cli::Cmd::Status { full: false })));
+        assert_eq!(
+            cli_command(&a(&["status", "--json"])),
+            Ok(Cli::Run(cli::Cmd::Status { full: false }))
+        );
         assert!(cli_command(&a(&["status"])).is_err());
         assert!(cli_command(&a(&["status", "--text"])).is_err());
         // Unknown arguments start the tray, as before.
-        assert_eq!(cli_command(&a(&["--whatever"])), Ok(Cli::Tray { force: false }));
+        assert_eq!(
+            cli_command(&a(&["--whatever"])),
+            Ok(Cli::Tray { force: false })
+        );
     }
 
     #[test]
@@ -268,10 +297,17 @@ mod tests {
 
     #[test]
     fn old_autostart_entry_gains_not_show_in() {
-        let old = "[Desktop Entry]\nType=Application\nName=scale_tail\nExec=\"/usr/bin/scale_tail\"\n";
+        let old =
+            "[Desktop Entry]\nType=Application\nName=scale_tail\nExec=\"/usr/bin/scale_tail\"\n";
         let new = autostart_with_not_show_in(old).unwrap();
-        assert_eq!(new, "[Desktop Entry]\nNotShowIn=uQ;\nType=Application\nName=scale_tail\nExec=\"/usr/bin/scale_tail\"\n");
+        assert_eq!(
+            new,
+            "[Desktop Entry]\nNotShowIn=uQ;\nType=Application\nName=scale_tail\nExec=\"/usr/bin/scale_tail\"\n"
+        );
         assert_eq!(autostart_with_not_show_in(&new), None);
-        assert_eq!(autostart_with_not_show_in("[Desktop Entry]\nOnlyShowIn=KDE;\n"), None);
+        assert_eq!(
+            autostart_with_not_show_in("[Desktop Entry]\nOnlyShowIn=KDE;\n"),
+            None
+        );
     }
 }

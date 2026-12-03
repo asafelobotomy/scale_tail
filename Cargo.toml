@@ -1,6 +1,6 @@
 [package]
 name = "scale_tail"
-version = "0.7.3"
+version = "0.7.4"
 license = "MIT"
 edition = "2024"
 
@@ -12,3 +12,9 @@ serde_json = "1.0.154"
 tokio = { version = "1.54.1", features = ["rt-multi-thread", "macros", "time", "process"] }
 ureq = "3.5.1"
 zbus = { version = "6.2.1", default-features = false, features = ["tokio", "proxy"] }
+
+# Smaller, faster binaries (the same profile across uQ and its apps).
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true
