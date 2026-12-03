@@ -55,6 +55,26 @@ jobs:
         diff <(ls uq/pages/scale-tail) <(ls "$root/usr/share/uq/settings/pages/scale-tail")
         test "$(ls "$root/usr/share/uq/settings/pages" | wc -l)" = 1
 
+  # A tag gets a GitHub Release with generated notes (the AppImage job used to create it).
+  release:
+    needs: [check]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # create the release
+    steps:
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "$TAG already has a release."
+          else
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes --title "$TAG"
+          fi
+
   # The AUR package's files for a release (scripts/aur-files.sh): the PKGBUILD with the version
   # and the checksum of GitHub's archive of the tag filled in, and its .SRCINFO. They are the
   # `aur` artifact; the maintainer pushes them to the AUR from their own machine.
