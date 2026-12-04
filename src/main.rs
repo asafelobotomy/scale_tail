@@ -58,6 +58,23 @@ enum Cli {
     Run(cli::Cmd),
 }
 
+const HELP: &str = "\
+scale_tail: Tailscale in the system tray, and the commands behind uQ's Tailscale page.
+
+Usage:
+  scale_tail            start the tray icon (not under uQ, which shows Tailscale itself)
+  scale_tail --tray     start the tray icon under uQ too
+  scale_tail COMMAND --json [--dry-run]
+                        status, config, exit-node, accounts, switch, logout, connect,
+                        disconnect, ping, update: each prints one JSON document
+  scale_tail --version
+";
+
+/// `--help` or `-h` as the first argument (a later one belongs to a command, which refuses it).
+fn wants_help(args: &[String]) -> bool {
+    matches!(args.first().map(String::as_str), Some("--help" | "-h" | "help"))
+}
+
 fn cli_command(args: &[String]) -> Result<Cli, String> {
     if let Some(cmd) = cli::parse(args)? {
         return Ok(Cli::Run(cmd));
@@ -72,6 +89,11 @@ async fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args.iter().any(|a| a == "--version" || a == "-V") {
         println!("scale_tail {}", env!("CARGO_PKG_VERSION"));
+        return;
+    }
+    // Asked for in a terminal: answer, don't start a tray icon.
+    if wants_help(&args) {
+        print!("{HELP}");
         return;
     }
     match cli_command(&args) {
@@ -176,6 +198,16 @@ async fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn help_is_answered_and_names_every_command() {
+        let args = |a: &[&str]| a.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        assert!(wants_help(&args(&["--help"])) && wants_help(&args(&["-h"])));
+        assert!(!wants_help(&args(&[])) && !wants_help(&args(&["status", "--help"])));
+        for cmd in ["status", "config", "exit-node", "accounts", "switch", "logout", "ping"] {
+            assert!(HELP.contains(cmd), "{cmd}");
+        }
+    }
 
     // Trimmed from real `tailscale status --json` output.
     const STATUS: &str = r#"{

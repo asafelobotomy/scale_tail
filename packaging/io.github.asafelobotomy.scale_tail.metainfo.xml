@@ -32,6 +32,11 @@
     <binary>scale_tail</binary>
   </provides>
   <releases>
+    <release version="0.7.6" date="2026-12-04">
+      <description>
+        <p>scale_tail --help says what the commands are instead of starting a tray icon. Updated libraries.</p>
+      </description>
+    </release>
     <release version="0.7.5" date="2026-12-03">
       <description>
         <p>Release housekeeping: each version gets its GitHub release page again.</p>
