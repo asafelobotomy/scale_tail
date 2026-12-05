@@ -32,6 +32,9 @@
     <binary>scale_tail</binary>
   </provides>
   <releases>
+    <release version="0.7.7" date="2026-12-05">
+      <description><p>Errors, codes and ids have a Copy to clipboard icon beside them that copies exactly what they say (uQ's uq-copy kit).</p></description>
+    </release>
     <release version="0.7.6" date="2026-12-04">
       <description>
         <p>scale_tail --help says what the commands are instead of starting a tray icon. Updated libraries.</p>

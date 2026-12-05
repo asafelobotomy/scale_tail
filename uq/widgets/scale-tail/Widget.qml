@@ -172,6 +172,13 @@ Item {
                 line: widget.problem
                 tint: widget.ctx ? widget.ctx.Theme.error : "red"
             }
+            // "Copy to clipboard" for the error (uQ 0.3.71+ offers ctx.UqCopy).
+            Loader {
+                active: widget.problem !== "" && !!widget.ctx && !!widget.ctx.UqCopy
+                visible: active
+                sourceComponent: widget.ctx ? widget.ctx.UqCopy : null
+                onLoaded: item.copyText = Qt.binding(function () { return widget.problem; })
+            }
             Line {
                 Layout.fillWidth: true
                 uq: widget.ctx
