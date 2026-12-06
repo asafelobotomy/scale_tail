@@ -20,7 +20,8 @@ On Arch, install `scale_tail` from the AUR, or run it from a checkout:
     cargo run --release
 
 Runtime needs: `tailscale`, `libnotify` (notify-send), `xdg-utils`, and `wl-clipboard` or `xclip`, and `zenity` for sending files.
-To control Tailscale without root: `sudo tailscale set --operator=$USER`.
+The first change you make asks once for an admin password, to make your account Tailscale's operator
+(`tailscale set --operator=$USER`); after that Tailscale takes changes without asking.
 
 ## Arch Linux
 

@@ -305,7 +305,7 @@ async fn config_set(key: Key, value: bool, dry_run: bool) -> (Value, i32) {
         if current.is_none() {
             return failure("Tailscale isn't running, so its settings can't be changed.");
         }
-        ts(&["set", &format!("{flag}={value}")]).await.map(|_| ())
+        ts_change(&["set", &format!("{flag}={value}")]).await.map(|_| ())
     } else {
         match key {
             Key::Autostart => set_autostart(value),
@@ -366,7 +366,7 @@ async fn exit_node(choice: ExitChoice, dry_run: bool) -> (Value, i32) {
         ExitChoice::Suggested => "--exit-node=auto:any".to_string(),
         ExitChoice::Node(t) => format!("--exit-node={t}"),
     };
-    match ts(&["set", &arg]).await {
+    match ts_change(&["set", &arg]).await {
         Ok(_) => ok(json!({ "exit_node": match choice { ExitChoice::Node(t) => json!(t), ExitChoice::Suggested => json!("suggested"), ExitChoice::None => Value::Null } })),
         Err(e) => failure(e),
     }
@@ -391,7 +391,7 @@ async fn switch(id: &str, dry_run: bool) -> (Value, i32) {
             vec![change("Account", format!("Switch to {}", a.label), "Tailscale reconnects under that account. Its devices and settings replace the current ones.", true)],
         );
     }
-    match ts(&["switch", id]).await {
+    match ts_change(&["switch", id]).await {
         Ok(_) => ok(json!({ "account": a.login_name, "tailnet": a.tailnet })),
         Err(e) => failure(e),
     }
@@ -409,7 +409,7 @@ async fn logout(dry_run: bool) -> (Value, i32) {
         return if dry_run { refuse(why) } else { failure(why) };
     }
     if !dry_run {
-        return match ts(&["logout"]).await {
+        return match ts_change(&["logout"]).await {
             Ok(_) => ok(json!({})),
             Err(e) => failure(e),
         };
@@ -433,7 +433,7 @@ async fn connect(on: bool) -> (Value, i32) {
         (State::Unavailable(e), _) => return failure(if e.is_empty() { "Tailscale isn't running." } else { e }),
         (State::Other(_), _) => return failure("Tailscale is busy; try again in a moment."),
     }
-    match ts(&[if on { "up" } else { "down" }]).await {
+    match ts_change(&[if on { "up" } else { "down" }]).await {
         Ok(_) => ok(json!({ "connected": on, "changed": true })),
         Err(e) => failure(e),
     }

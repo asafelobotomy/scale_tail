@@ -1,0 +1,6 @@
+#!/bin/sh
+# A stand-in for systemd's run0, for tests/operator.rs: logs the call, then runs the command "as
+# root" (FAKE_ROOT=1), or refuses like a cancelled password prompt when $FAKE_RUN0 is deny.
+echo "run0 $*" >> "$FAKE_LOG"
+if [ "$FAKE_RUN0" = deny ]; then echo "Failed to start transient service unit: Access denied" >&2; exit 1; fi
+FAKE_ROOT=1 exec "$@"

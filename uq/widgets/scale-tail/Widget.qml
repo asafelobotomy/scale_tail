@@ -67,11 +67,12 @@ Item {
         actionError = "";
         ctx.command.run(id, args, function (r) {
             widget.busy = false;
-            if (r.error !== undefined) {
-                var e = String(r.error);
-                widget.actionError = /access denied|operator/i.test(e)
-                    ? e + " (run once as root: tailscale set --operator=$USER)" : e;
-            }
+            // scale_tail answers {"ok": ...} whatever its exit code; its error says what to do.
+            var out = r.output;
+            if (out && typeof out === "object" && out.ok === false)
+                widget.actionError = String(out.error || "Tailscale refused that");
+            else if (r.error !== undefined && r.error !== null)
+                widget.actionError = String(r.error);
             widget.refresh();
         });
     }

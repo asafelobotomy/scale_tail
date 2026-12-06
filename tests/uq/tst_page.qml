@@ -10,7 +10,7 @@ Item {
     height: 900
 
     readonly property url pageUrl: Qt.resolvedUrl("../../uq/pages/scale-tail/Page.qml")
-    readonly property string operatorHint: "Tailscale needs you to be its operator once. In a terminal, run: sudo tailscale set --operator=$USER"
+    readonly property string operatorHint: "Tailscale needs you to be its operator once, and the password prompt was cancelled. Try again to see it, or run once in a terminal: sudo tailscale set --operator=$USER"
     readonly property string loginUrl: "https://login.tailscale.com/a/abc123"
 
     function peer(name, ip, extra) {

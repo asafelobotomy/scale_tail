@@ -26,13 +26,15 @@ It runs only the commands declared in `widget.toml`, never a shell:
 
   `state` is `running`, `stopped`, `needs_login` (`message` holds the login URL), `unavailable`
   (`message` holds the error) or `other`. The command always exits 0 when it prints JSON.
-- `tailscale up` / `tailscale down` for the switch.
-- `tailscale set --exit-node <target>` with a `target` from `exit_nodes` (a MagicDNS name or a
+- `scale_tail connect --json` / `disconnect --json` for the switch.
+- `scale_tail exit-node <target> --json` with a `target` from `exit_nodes` (a MagicDNS name or a
   Tailscale IP, checked against `^[A-Za-z0-9][A-Za-z0-9.:-]{0,252}$`),
-  `tailscale set --exit-node=auto:any` (suggested) and `tailscale set --exit-node=` (none).
+  `scale_tail exit-node suggested --json` and `scale_tail exit-node none --json`.
 
-Changing Tailscale without root needs `tailscale set --operator=$USER` once, as root; the tile
-shows that hint when Tailscale refuses.
+Changing Tailscale without root needs this account to be Tailscale's operator. The first time
+Tailscale refuses a change ("Access denied"), scale_tail asks once for an admin password (run0, or
+pkexec; uQ's shell shows the prompt), runs `tailscale set --operator=$USER` as root and tries the
+change again. If the prompt is cancelled, the tile shows the error with the command to run by hand.
 
 Under uQ the tray is not started: the autostart entry carries `NotShowIn=uQ;`, and `scale_tail`
 exits at once when `org.uq.Desktop1` has an owner on the session bus (`scale_tail --tray` starts
@@ -79,8 +81,10 @@ Settings' own pages, streamed progress and a plan in the confirmation sheet. An 
 
 - Every change runs alone: while one runs, the other buttons wait, and a row shows a progress bar, then what happened.
 - `connect` is never run while Tailscale needs a login: the page shows the sign-in link (plain `https` only) with **Copy link**.
-- When Tailscale refuses a change with "Access denied", the page shows: "Tailscale needs you to be its operator once.
-  In a terminal, run: `sudo tailscale set --operator=$USER`". Nothing runs as root, and uQ has no way to ask for it.
+- When Tailscale refuses a change with "Access denied", scale_tail asks once for an admin password, makes this
+  account Tailscale's operator (`tailscale set --operator=$USER` as root) and runs the change again. Only if the
+  prompt is cancelled does the page show: "Tailscale needs you to be its operator once, and the password prompt was
+  cancelled. Try again to see it, or run once in a terminal: `sudo tailscale set --operator=$USER`".
 - The page never forces anything and every argument is checked twice: by `logic.js` before it asks uQ, and by the
   pattern in `page.toml`.
 - Names, logins and links come from outside, so they are shown as plain text only (`UqLabel`, or a read-only text

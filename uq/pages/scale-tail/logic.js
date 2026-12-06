@@ -63,10 +63,9 @@ var STRINGS = {
     needsTailscale: "Available while Tailscale is running and signed in."
 };
 
-/// Shown when Tailscale refuses a change because this account isn't its operator. The operator
-/// is the local account, not the Tailscale login, so `$USER` stays literal: it is typed in a
-/// shell. Nothing here runs as root.
-var OPERATOR_HINT = "Tailscale needs you to be its operator once. In a terminal, run: sudo tailscale set --operator=$USER";
+/// Shown when Tailscale still refuses a change because this account isn't its operator: scale_tail
+/// asked for the admin password and didn't get it. `$USER` stays literal: it is typed in a shell.
+var OPERATOR_HINT = "Tailscale needs you to be its operator once, and the password prompt was cancelled. Try again to see it, or run once in a terminal: sudo tailscale set --operator=$USER";
 
 // ---- small helpers ---------------------------------------------------------------------------
 

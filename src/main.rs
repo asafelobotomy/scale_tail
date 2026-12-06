@@ -5,6 +5,7 @@
 
 mod actions;
 mod cli;
+mod operator;
 mod settings;
 mod status;
 mod tray;
@@ -21,6 +22,7 @@ use tokio::process::Command;
 use tokio::sync::mpsc::{unbounded_channel, UnboundedSender};
 
 use actions::*;
+use operator::*;
 use settings::*;
 use status::*;
 use tray::*;
@@ -284,6 +286,17 @@ mod tests {
         assert!(cli_command(&a(&["status", "--text"])).is_err());
         // Unknown arguments start the tray, as before.
         assert_eq!(cli_command(&a(&["--whatever"])), Ok(Cli::Tray { force: false }));
+    }
+
+    #[test]
+    fn signed_out_status_with_nulls_needs_login() {
+        // Trimmed from tailscale 1.106 with no account: the lists are null, not empty.
+        let out = br#"{"BackendState": "NeedsLogin", "AuthURL": "",
+            "Self": {"HostName": "box", "TailscaleIPs": null, "Online": false},
+            "CurrentTailnet": null, "Peer": null, "User": null}"#;
+        let s = parse_status(out, b"");
+        assert!(matches!(s.state, State::NeedsLogin(_)), "{:?}", s.state);
+        assert!(s.peers.is_empty() && s.me.is_some_and(|m| m.ip.is_empty()));
     }
 
     #[test]

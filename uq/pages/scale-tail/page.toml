@@ -142,33 +142,34 @@ timeout_ms = 30000
 
 # ---- Changes ---------------------------------------------------------------------------------
 # Each answers with a JSON document, whatever the exit code: {"ok": true, ...} or
-# {"ok": false, "error": "..."}. Without root, Tailscale needs `tailscale set --operator=$USER`
-# once; the page says so when Tailscale answers "Access denied". Connecting is never run while
+# {"ok": false, "error": "..."}. When Tailscale refuses a change because this account isn't its
+# operator yet, scale_tail asks once for an admin password, runs `tailscale set --operator=$USER`
+# as root and tries again; the long timeouts leave room for that prompt. Connecting is never run while
 # a login is needed (scale_tail refuses it: it would wait for a browser).
 
 [[command]]
 id = "connect"
 argv = ["/usr/bin/scale_tail", "connect", "--json"]
 output = "json"
-timeout_ms = 60000
+timeout_ms = 180000
 
 [[command]]
 id = "disconnect"
 argv = ["/usr/bin/scale_tail", "disconnect", "--json"]
 output = "json"
-timeout_ms = 60000
+timeout_ms = 180000
 
 [[command]]
 id = "exit-node-none"
 argv = ["/usr/bin/scale_tail", "exit-node", "none", "--json"]
 output = "json"
-timeout_ms = 30000
+timeout_ms = 180000
 
 [[command]]
 id = "exit-node"
 argv = ["/usr/bin/scale_tail", "exit-node", "--json"]
 output = "json"
-timeout_ms = 30000
+timeout_ms = 180000
 args = [{ name = "target", pattern = '^[A-Za-z0-9][A-Za-z0-9.:-]{0,252}$' }]
 confirm = "Send your internet traffic through another device?"
 preview = "preview-exit-node"
@@ -177,7 +178,7 @@ preview = "preview-exit-node"
 id = "exit-node-suggested"
 argv = ["/usr/bin/scale_tail", "exit-node", "suggested", "--json"]
 output = "json"
-timeout_ms = 30000
+timeout_ms = 180000
 confirm = "Use the exit node Tailscale suggests?"
 preview = "preview-exit-suggested"
 
@@ -187,7 +188,7 @@ preview = "preview-exit-suggested"
 id = "config-set"
 argv = ["/usr/bin/scale_tail", "config", "set", "--json"]
 output = "json"
-timeout_ms = 30000
+timeout_ms = 180000
 args = [{ name = "key", pattern = '^(autostart|auto_connect|update_check|accept_routes|lan_access)$' }, { name = "value", pattern = '^(true|false)$' }]
 
 # Settings that change who can reach this computer, or how names resolve: Settings shows the plan
@@ -196,7 +197,7 @@ args = [{ name = "key", pattern = '^(autostart|auto_connect|update_check|accept_
 id = "config-set-careful"
 argv = ["/usr/bin/scale_tail", "config", "set", "--json"]
 output = "json"
-timeout_ms = 30000
+timeout_ms = 180000
 args = [{ name = "key", pattern = '^(accept_dns|shields_up|ssh|advertise_exit_node)$' }, { name = "value", pattern = '^(true|false)$' }]
 confirm = "Change this Tailscale setting?"
 preview = "preview-config"
@@ -205,7 +206,7 @@ preview = "preview-config"
 id = "switch-account"
 argv = ["/usr/bin/scale_tail", "switch", "--json"]
 output = "json"
-timeout_ms = 60000
+timeout_ms = 180000
 args = [{ name = "account", pattern = '^[A-Za-z0-9]{1,64}$' }]
 confirm = "Switch Tailscale to another account?"
 preview = "preview-switch"
@@ -214,6 +215,6 @@ preview = "preview-switch"
 id = "logout"
 argv = ["/usr/bin/scale_tail", "logout", "--json"]
 output = "json"
-timeout_ms = 60000
+timeout_ms = 180000
 confirm = "Sign out of Tailscale on this computer?"
 preview = "preview-logout"

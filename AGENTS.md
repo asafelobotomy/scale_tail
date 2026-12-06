@@ -19,4 +19,4 @@ System-tray control centre for the Tailscale CLI, in Rust (single crate, StatusN
 - Keep `scale_tail --version` output working.
 
 ## Gotchas
-- Runtime needs: `tailscale`, `libnotify` (notify-send), `xdg-utils`, `wl-clipboard` or `xclip`, `zenity` (sending files). Controlling Tailscale without root needs `tailscale set --operator=$USER` (run as root).
+- Runtime needs: `tailscale`, `libnotify` (notify-send), `xdg-utils`, `wl-clipboard` or `xclip`, `zenity` (sending files). Controlling Tailscale without root needs `tailscale set --operator=$USER` as root: `src/operator.rs` does it on the first "Access denied" (run0, else pkexec, one polkit prompt) and retries; every change goes through `ts_change`, never plain `ts`.
