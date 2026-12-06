@@ -32,6 +32,12 @@
     <binary>scale_tail</binary>
   </provides>
   <releases>
+    <release version="0.7.8" date="2026-12-06">
+      <description>
+        <p>The first time Tailscale refuses a change because you aren't its operator ("Access denied"), scale_tail asks once for your password, makes your account the operator and makes the change. Before, the tile, Settings page and tray only showed the command to run by hand.</p>
+        <p>A signed-out Tailscale shows "Needs login" instead of "Not running".</p>
+      </description>
+    </release>
     <release version="0.7.7" date="2026-12-05">
       <description><p>Errors, codes and ids have a Copy to clipboard icon beside them that copies exactly what they say (uQ's uq-copy kit).</p></description>
     </release>

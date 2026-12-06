@@ -121,11 +121,13 @@ Item {
             verify(t.indexOf("Use the suggested exit node") >= 0);
             // toggle off
             root.calls = [];
-            root.answers.down = { code: 1, error: "exit 1: Access denied: prefs write access denied" };
+            root.answers.down = { code: 1, error: "exit 1", output: { ok: false,
+                error: "Tailscale needs you to be its operator, and that wasn't allowed (cancelled). To do it by hand, run once in a terminal: sudo tailscale set --operator=$USER" } };
             tile.item.toggle();
             tryVerify(function () { return !tile.item.busy; });
             compare(root.calls[0].id, "down");
             verify(tile.item.problem.indexOf("operator") >= 0, tile.item.problem);
+            verify(tile.item.problem.indexOf("exit 1") < 0, tile.item.problem);
             // pick an exit node
             root.calls = [];
             tile.item.act("exit-node", ["vps.ts.net"]);

@@ -21,7 +21,7 @@ test("the manifest asks for uq_api 3 and every command is safe to declare", () =
   for (const c of manifest.command) {
     assert.match(c.argv[0], /^\/usr\/bin\/(scale_tail|tailscale)$/, c.id);
     assert.ok(!c.argv.some((a) => /^--(force|accept-risk)/.test(a) || a === "-i"), `${c.id} forces something`);
-    assert.ok(c.timeout_ms >= 1000 && c.timeout_ms <= 120000, `${c.id} timeout`);
+    assert.ok(c.timeout_ms >= 1000 && c.timeout_ms <= 600000, `${c.id} timeout`);
   }
   assert.equal(new Set(manifest.command.map((c) => c.id)).size, manifest.command.length, "duplicate command id");
 });

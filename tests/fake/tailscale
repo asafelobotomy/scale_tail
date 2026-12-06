@@ -2,6 +2,20 @@
 # A stand-in for the `tailscale` CLI, for tests/cli.rs. Logs every call to $FAKE_LOG; the
 # daemon's answers come from $FAKE_STATE (running | stopped | needs_login | down).
 echo "$*" >> "$FAKE_LOG"
+# With $FAKE_OPERATOR set, changes are refused until that file exists (this account is the
+# operator); `set --operator=...` run as root (FAKE_ROOT=1, from tests/fake/run0) creates it.
+if [ -n "$FAKE_OPERATOR" ]; then
+  case "$1" in
+    set|up|down|logout|switch)
+      case "$*" in
+        "switch --list") ;;
+        "set --operator="*)
+          if [ "$FAKE_ROOT" = 1 ]; then echo "${*#set --operator=}" > "$FAKE_OPERATOR"; exit 0; fi
+          echo "Access denied: prefs write access denied" >&2; exit 1 ;;
+        *) [ "$FAKE_ROOT" = 1 ] || [ -e "$FAKE_OPERATOR" ] || { echo "Access denied: prefs write access denied" >&2; exit 1; } ;;
+      esac ;;
+  esac
+fi
 case "$1 $2" in
   "status --json")
     case "$FAKE_STATE" in

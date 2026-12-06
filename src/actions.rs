@@ -47,14 +47,14 @@ pub(crate) async fn copy_to_clipboard(text: &str) {
 
 pub(crate) async fn perform(action: Action) {
     let res = match action {
-        Action::Connect => ts(&["up"]).await.map(|_| ()),
-        Action::Disconnect => ts(&["down"]).await.map(|_| ()),
+        Action::Connect => ts_change(&["up"]).await.map(|_| ()),
+        Action::Disconnect => ts_change(&["down"]).await.map(|_| ()),
         Action::SetExitNode(n) => {
             let arg = format!("--exit-node={}", n.unwrap_or_default());
-            ts(&["set", &arg]).await.map(|_| ())
+            ts_change(&["set", &arg]).await.map(|_| ())
         }
-        Action::UseSuggestedExitNode => ts(&["set", "--exit-node=auto:any"]).await.map(|_| ()),
-        Action::SetPref(flag, on) => ts(&["set", &format!("--{flag}={on}")]).await.map(|_| ()),
+        Action::UseSuggestedExitNode => ts_change(&["set", "--exit-node=auto:any"]).await.map(|_| ()),
+        Action::SetPref(flag, on) => ts_change(&["set", &format!("--{flag}={on}")]).await.map(|_| ()),
         Action::SetAutostart(on) => set_autostart(on),
         Action::SetAutoconnect(on) => set_autoconnect(on),
         Action::SetUpdateCheck(on) => set_update_check(on),
@@ -63,7 +63,7 @@ pub(crate) async fn perform(action: Action) {
             Ok(())
         }
         Action::CheckUpdates(_) => Ok(()), // handled in main loop (needs the tray handle)
-        Action::SwitchAccount(id) => ts(&["switch", &id]).await.map(|_| ()),
+        Action::SwitchAccount(id) => ts_change(&["switch", &id]).await.map(|_| ()),
         Action::Ping(target) => match ts(&["ping", "-c", "3", "--timeout", "3s", &target]).await {
             Ok(out) => {
                 notify(&format!("Ping {target}"), out.lines().last().unwrap_or("done")).await;
@@ -114,12 +114,7 @@ pub(crate) async fn perform(action: Action) {
         Action::Refresh | Action::Quit => Ok(()),
     };
     if let Err(e) = res {
-        let hint = if e.contains("access denied") || e.contains("Access denied") {
-            format!("{e}\n\nRun once: run0 tailscale set --operator=$USER")
-        } else {
-            e
-        };
-        notify("Tailscale error", &hint).await;
+        notify("Tailscale error", &e).await;
     }
 }
 

@@ -2,6 +2,11 @@
 
 use super::*;
 
+/// A field Tailscale may send as `null` (signed out: `"Peer": null, "User": null`) reads as empty.
+fn nullable<'de, D: serde::Deserializer<'de>, T: Deserialize<'de> + Default>(d: D) -> Result<T, D::Error> {
+    Ok(Option::<T>::deserialize(d)?.unwrap_or_default())
+}
+
 #[derive(Deserialize, Default, Clone, Debug)]
 #[serde(rename_all = "PascalCase")]
 pub(crate) struct RawStatus {
@@ -11,11 +16,11 @@ pub(crate) struct RawStatus {
     pub(crate) auth_url: String,
     #[serde(default, rename = "Self")]
     pub(crate) me: Option<RawNode>,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "nullable")]
     pub(crate) peer: HashMap<String, RawNode>,
     #[serde(default)]
     pub(crate) current_tailnet: Option<Tailnet>,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "nullable")]
     pub(crate) user: HashMap<String, RawUser>,
 }
 
@@ -42,7 +47,7 @@ pub(crate) struct RawNode {
     pub(crate) dns_name: String,
     #[serde(default, rename = "OS")]
     pub(crate) os: String,
-    #[serde(default, rename = "TailscaleIPs")]
+    #[serde(default, rename = "TailscaleIPs", deserialize_with = "nullable")]
     pub(crate) ips: Vec<String>,
     #[serde(default)]
     pub(crate) online: bool,
