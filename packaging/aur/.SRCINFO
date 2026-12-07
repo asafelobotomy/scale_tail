@@ -23,6 +23,6 @@ pkgbase = scale_tail
 	options = !lto
 	options = !debug
 	source = scale_tail-0.7.9.tar.gz::https://github.com/asafelobotomy/scale_tail/archive/refs/tags/v0.7.9.tar.gz
-	sha256sums = 78b05c4bdb75945b521b90c5a23346e219dfc2413afc2dca8786da68a37e0a7d
+	sha256sums = d88c5fc0575b172c28f999072c2a7b69ff9a712978865523ced408e41877bdb7
 
 pkgname = scale_tail
