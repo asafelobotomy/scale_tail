@@ -32,6 +32,9 @@
     <binary>scale_tail</binary>
   </provides>
   <releases>
+    <release version="0.7.9" date="2026-12-07">
+      <description><p>serde_json 1.0.157, which fixes two security advisories (RUSTSEC-2026-0649, RUSTSEC-2026-0650), and uQ's shared kits and checks at uQ 0.3.85.</p></description>
+    </release>
     <release version="0.7.8" date="2026-12-06">
       <description>
         <p>The first time Tailscale refuses a change because you aren't its operator ("Access denied"), scale_tail asks once for your password, makes your account the operator and makes the change. Before, the tile, Settings page and tray only showed the command to run by hand.</p>
