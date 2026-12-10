@@ -189,6 +189,19 @@ Item {
             verify(!root.named("connection").enabled);
         }
 
+        function test_another_vpn_takes_the_exit_node_place() {
+            fake.commands.status = root.status("running", { vpn: { name: "Proton VPN", iface: "proton0", guarded: true, exit_node_saved: "vps.tail1.ts.net" } });
+            loader.source = "";
+            loader.source = root.pageUrl;
+            loader.item.ctx = fake.ctx;
+            const box = root.named("exitBox");
+            tryVerify(() => box.model.length === 3);
+            verify(!box.enabled);
+            verify(!root.named("useSuggested").enabled);
+            tryVerify(() => root.named("exitSummary").text.indexOf("Proton VPN carries your internet traffic") === 0);
+            verify(root.named("exitSummary").text.indexOf("vps.tail1.ts.net comes back") > 0);
+        }
+
         function test_exit_node_pick_asks_then_changes() {
             const box = root.named("exitBox");
             tryVerify(() => box.model.length === 3 && box.enabled);

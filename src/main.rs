@@ -9,6 +9,7 @@ mod operator;
 mod settings;
 mod status;
 mod tray;
+mod vpn;
 #[rustfmt::skip]
 mod uq_consts; // uQ's native/uq-consts, vendored unchanged
 
@@ -69,6 +70,8 @@ Usage:
   scale_tail COMMAND --json [--dry-run]
                         status, config, exit-node, accounts, switch, logout, connect,
                         disconnect, ping, update: each prints one JSON document
+  scale_tail vpn-guard [--once | --off]
+                        (root) keep Tailscale working beside another VPN; see docs/vpn.md
   scale_tail --version
 ";
 
@@ -97,6 +100,9 @@ async fn main() {
     if wants_help(&args) {
         print!("{HELP}");
         return;
+    }
+    if args.first().map(String::as_str) == Some("vpn-guard") {
+        std::process::exit(vpn::guard::main(&args[1..]).await);
     }
     match cli_command(&args) {
         Ok(Cli::Tray { force }) => {

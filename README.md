@@ -13,6 +13,13 @@ A small system-tray control centre for the Tailscale CLI, written in Rust.
 
 Talks to the `tailscale` CLI and shows up as a StatusNotifierItem (KDE, GNOME with AppIndicator, etc).
 
+## Alongside another VPN
+
+Tailscale and a VPN app (Proton VPN, WireGuard, OpenVPN, ...) can be on together: the VPN carries
+internet traffic, Tailscale keeps reaching your devices. A small root service,
+`scale_tail-vpn-guard`, starts with `tailscaled` and keeps the two out of each other's way
+(routes, kill switches, DNS, exit node). See [docs/vpn.md](docs/vpn.md).
+
 ## Run
 
 On Arch, install `scale_tail` from the AUR, or run it from a checkout:

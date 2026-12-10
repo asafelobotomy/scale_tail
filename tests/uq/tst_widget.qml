@@ -104,6 +104,21 @@ Item {
             hiddenTile.active = false;
         }
 
+        function test_another_vpn_hides_the_exit_picker() {
+            root.answers = { status: { code: 0, output: { version: 1, state: "running", connected: true, message: "",
+                tailnet: "t", self: null, exit_node: null, vpn: { name: "Proton VPN", guarded: true },
+                exit_nodes: [ { name: "vps", target: "vps.ts.net", online: true, active: false } ] } } };
+            tile.item.refresh();
+            tryVerify(function () { return texts(tile.item).indexOf("Tailscale · Connected, with Proton VPN") >= 0; }, 2000, JSON.stringify(texts(tile.item)));
+            mouseClick(tile.item, 20, 16);
+            tryVerify(function () { return detail.item !== null && tile.item.detailShown; });
+            var t = texts(detail.item);
+            verify(t.indexOf("vps") < 0, JSON.stringify(t));
+            verify(t.some(function (s) { return s.indexOf("Proton VPN carries your internet traffic") === 0; }), JSON.stringify(t));
+            mouseClick(tile.item, 20, 16);
+            tryVerify(function () { return !tile.item.detailShown; });
+        }
+
         function test_flow() {
             root.answers = { status: { code: 0, output: { version: 1, state: "running", connected: true, message: "",
                 tailnet: "t", self: null, exit_node: { name: "vps", target: "vps.ts.net", online: true, active: true },

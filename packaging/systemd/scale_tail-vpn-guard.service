@@ -1,0 +1,37 @@
+# scale_tail: keeps Tailscale working beside another VPN (Proton VPN, WireGuard, OpenVPN, ...).
+# Started with tailscaled (the drop-in tailscaled.service.d/scale_tail-vpn-guard.conf) and
+# stopped with it. It waits for network changes; see docs/vpn.md for what it changes and why.
+[Unit]
+Description=Keep Tailscale working beside another VPN (scale_tail)
+Documentation=https://github.com/asafelobotomy/scale_tail/blob/main/docs/vpn.md
+After=tailscaled.service
+BindsTo=tailscaled.service
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/scale_tail vpn-guard
+# If it ever stops without cleaning up, its rules still go.
+ExecStopPost=/usr/bin/scale_tail vpn-guard --off
+Restart=on-failure
+RestartSec=5
+RuntimeDirectory=scale_tail
+StateDirectory=scale_tail
+# Root, because routing rules, the firewall and /etc/resolv.conf need it; nothing more.
+CapabilityBoundingSet=CAP_NET_ADMIN
+NoNewPrivileges=yes
+ProtectSystem=true
+ProtectHome=yes
+PrivateTmp=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+RestrictAddressFamilies=AF_UNIX AF_NETLINK AF_INET AF_INET6
+RestrictNamespaces=yes
+RestrictRealtime=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+Nice=5
+
+[Install]
+WantedBy=tailscaled.service

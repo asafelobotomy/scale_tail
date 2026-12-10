@@ -37,6 +37,7 @@ var SETTINGS = {
 
 /// Every other fixed sentence the page shows.
 var STRINGS = {
+    guardOff: "scale_tail's VPN guard isn't running yet, so Tailscale and the VPN may get in each other's way. It starts with Tailscale: restart the computer to start it.",
     working: "Working…",
     checking: "Checking Tailscale…",
     connected: "Connected",
@@ -231,6 +232,7 @@ function parseStatus(result) {
         total: Array.isArray(out.peers) ? out.peers.length : 0,
         prefs: boolMap(out.prefs, keysOf("tailscale")),
         accounts: accounts,
+        vpn: parseVpn(out.vpn),
         app: { version: cut(app.version, 40), settings: boolMap(app.settings, keysOf("app")) }
     };
 }
@@ -308,6 +310,27 @@ function exitChoices(status) {
             index = labels.length - 1;
     }
     return { labels: labels, targets: targets, index: index };
+}
+
+/// Another VPN beside Tailscale (status's `vpn`): {name, guarded, saved} or null.
+function parseVpn(v) {
+    if (!isObject(v) || typeof v.name !== "string" || v.name === "")
+        return null;
+    var saved = typeof v.exit_node_saved === "string" ? cut(v.exit_node_saved) : "";
+    return { name: cut(v.name, 60), guarded: v.guarded === true, saved: saved };
+}
+
+/// What the exit node card says while another VPN is up ("" without one).
+function vpnNote(status) {
+    var v = status && status.ok ? status.vpn : null;
+    if (!v)
+        return "";
+    var text = v.name + " carries your internet traffic, so no exit node is used. Your Tailscale devices stay reachable.";
+    if (v.saved !== "")
+        text += " " + v.saved + " comes back as the exit node when " + v.name + " turns off.";
+    if (!v.guarded)
+        text += " " + STRINGS.guardOff;
+    return text;
 }
 
 /// The device in use as the exit node, or null.

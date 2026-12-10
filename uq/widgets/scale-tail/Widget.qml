@@ -25,13 +25,16 @@ Item {
     readonly property bool connected: status !== null && status.connected === true
     readonly property var exitNodes: status && Array.isArray(status.exit_nodes) ? status.exit_nodes : []
     readonly property string exitName: status && status.exit_node ? String(status.exit_node.name) : ""
+    // Another VPN beside Tailscale (Proton VPN, ...): it carries internet traffic, so no exit node.
+    readonly property string vpnName: status && status.vpn && status.vpn.name ? String(status.vpn.name) : ""
+    readonly property bool pickExit: connected && vpnName === ""
 
     function stateLine() {
         if (status === null)
             return problem !== "" ? "Unavailable" : "Checking…";
         switch (status.state) {
         case "running":
-            return exitName !== "" ? "Exit node: " + exitName : "Connected";
+            return exitName !== "" ? "Exit node: " + exitName : (vpnName !== "" ? "Connected, with " + vpnName : "Connected");
         case "stopped":
             return "Off";
         case "needs_login":
@@ -103,8 +106,11 @@ Item {
         property string line: ""
         property color tint: uq ? uq.Theme.text : "white"
         property bool strong: false
+        // A long line wraps to the row's width (the Loader sizes its item to its own width).
+        property bool wrap: false
         sourceComponent: uq ? uq.UqText : null
         onLoaded: {
+            item.wrapMode = Qt.binding(() => wrap ? Text.Wrap : Text.NoWrap);
             item.text = Qt.binding(() => line);
             item.color = Qt.binding(() => tint);
             item.font.bold = Qt.binding(() => strong);
@@ -183,14 +189,17 @@ Item {
             Line {
                 Layout.fillWidth: true
                 uq: widget.ctx
-                line: widget.connected ? "Exit node" : "Turn Tailscale on to pick an exit node"
+                line: !widget.connected ? "Turn Tailscale on to pick an exit node"
+                      : widget.vpnName !== "" ? widget.vpnName + " carries your internet traffic. Turn it off to pick an exit node; your devices stay reachable."
+                      : "Exit node"
+                wrap: widget.vpnName !== ""
                 tint: widget.ctx ? widget.ctx.Theme.textMuted : "gray"
-                strong: widget.connected
+                strong: widget.pickExit
             }
             Choice {
                 uq: widget.ctx
                 busy: widget.busy
-                visible: widget.connected
+                visible: widget.pickExit
                 line: "None"
                 checked: widget.exitName === ""
                 onPicked: widget.act("exit-node-none", [])
@@ -198,12 +207,12 @@ Item {
             Choice {
                 uq: widget.ctx
                 busy: widget.busy
-                visible: widget.connected && widget.exitNodes.length > 0
+                visible: widget.pickExit && widget.exitNodes.length > 0
                 line: "Use the suggested exit node"
                 onPicked: widget.act("exit-node-suggested", [])
             }
             Repeater {
-                model: widget.connected ? widget.exitNodes : []
+                model: widget.pickExit ? widget.exitNodes : []
                 delegate: Choice {
                     required property var modelData
                     uq: widget.ctx
@@ -217,7 +226,7 @@ Item {
             Line {
                 Layout.fillWidth: true
                 uq: widget.ctx
-                visible: widget.connected && widget.exitNodes.length === 0
+                visible: widget.pickExit && widget.exitNodes.length === 0
                 line: "No exit nodes on this tailnet"
                 tint: widget.ctx ? widget.ctx.Theme.textMuted : "gray"
             }

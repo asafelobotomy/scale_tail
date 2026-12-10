@@ -253,6 +253,8 @@ pub async fn run(cmd: Cmd) -> i32 {
 async fn status(full: bool) -> (Value, i32) {
     let s = fetch_status().await;
     let mut doc = status_json(&s);
+    // Another VPN beside Tailscale (or null): what the tile and page say about it.
+    doc.as_object_mut().expect("status is an object").insert("vpn".into(), crate::vpn::current().await);
     if full {
         let d = doc.as_object_mut().expect("status is an object");
         let reachable = !matches!(s.state, State::Unavailable(_));
@@ -334,6 +336,13 @@ async fn exit_node(choice: ExitChoice, dry_run: bool) -> (Value, i32) {
         return if dry_run { refuse(why) } else { failure(why) };
     }
     let using = s.peers.iter().find(|p| p.is_exit).cloned();
+    // Two VPNs can't both carry internet traffic: while another one is up, it does.
+    if !matches!(choice, ExitChoice::None)
+        && let Some(name) = crate::vpn::current().await.get("name").and_then(Value::as_str)
+    {
+        let why = format!("{name} carries your internet traffic now. Turn it off to use an exit node; your Tailscale devices stay reachable either way.");
+        return if dry_run { refuse(why) } else { failure(why) };
+    }
     if dry_run {
         return match &choice {
             ExitChoice::None => match using {

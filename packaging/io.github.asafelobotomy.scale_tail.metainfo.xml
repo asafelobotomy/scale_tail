@@ -32,6 +32,12 @@
     <binary>scale_tail</binary>
   </provides>
   <releases>
+    <release version="0.8.0" date="2026-12-10">
+      <description>
+        <p>Tailscale works alongside any other VPN (Proton VPN, WireGuard, OpenVPN and others). A small service that starts with Tailscale keeps your Tailscale devices and their names reachable while the VPN carries your internet traffic. It lets Tailscale through the VPN's kill switch and keeps DNS lookups inside the VPN.</p>
+        <p>While another VPN is on, the exit node is set aside and comes back when the VPN turns off. The quick-settings tile and the Settings page say which VPN is in use.</p>
+      </description>
+    </release>
     <release version="0.7.9" date="2026-12-07">
       <description><p>serde_json 1.0.157, which fixes two security advisories (RUSTSEC-2026-0649, RUSTSEC-2026-0650), and uQ's shared kits and checks at uQ 0.3.85.</p></description>
     </release>
