@@ -1,4 +1,5 @@
 .pragma library
+.import "uq-page.js" as UqPage
 // The Tailscale page's pure logic: reading what `scale_tail` printed, checking arguments before a
 // command runs, and the page's fixed words. No Qt calls, so Node can test it too
 // (tests/uq/logic.test.mjs). Everything read from a command is untrusted: wrong types give a
@@ -79,7 +80,7 @@ function cut(value, max) {
 }
 
 function isObject(value) {
-    return value !== null && typeof value === "object" && !Array.isArray(value);
+    return UqPage.isObject(value);
 }
 
 function checkTarget(target) {
@@ -96,7 +97,7 @@ function isBusyAnswer(result) {
 }
 
 function isCancelled(result) {
-    return !!result && result.cancelled === true;
+    return UqPage.isCancelled(result);
 }
 
 // ---- arguments -------------------------------------------------------------------------------
@@ -459,14 +460,6 @@ function accountLabel(a) {
     return a.tailnet !== "" ? a.account + " (" + a.tailnet + ")" : a.account;
 }
 
-/// Notes by row key: a copy with `key` set to `note` (or removed when null).
 function withNote(notes, key, note) {
-    var next = {};
-    for (var k in notes)
-        next[k] = notes[k];
-    if (note === null || note === undefined)
-        delete next[key];
-    else
-        next[key] = note;
-    return next;
+    return UqPage.withNote(notes, key, note);
 }
