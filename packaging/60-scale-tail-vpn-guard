@@ -1,0 +1,13 @@
+#!/bin/sh
+# scale_tail: keep Tailscale working alongside other VPNs (Proton VPN, OpenVPN, WireGuard, ...).
+# NetworkManager runs this as root on every connection change. While a VPN carries all traffic,
+# `scale_tail vpn-guard` routes Tailscale's own traffic through it, pauses the exit node, and
+# (without systemd-resolved) pauses Tailscale's DNS; when the VPN goes off it puts them back.
+# Installed to /usr/lib/NetworkManager/dispatcher.d/. To turn it off:
+#   ln -s /dev/null /etc/NetworkManager/dispatcher.d/60-scale-tail-vpn-guard
+case "$2" in
+    up|down|vpn-up|vpn-down|reapply) ;;
+    *) exit 0 ;;
+esac
+[ -x /usr/bin/scale_tail ] || exit 0
+exec /usr/bin/scale_tail vpn-guard

@@ -253,6 +253,7 @@ pub async fn run(cmd: Cmd) -> i32 {
 async fn status(full: bool) -> (Value, i32) {
     let s = fetch_status().await;
     let mut doc = status_json(&s);
+    doc.as_object_mut().expect("status is an object").insert("vpn".into(), vpn_status().await);
     if full {
         let d = doc.as_object_mut().expect("status is an object");
         let reachable = !matches!(s.state, State::Unavailable(_));
@@ -293,6 +294,10 @@ async fn config_set(key: Key, value: bool, dry_run: bool) -> (Value, i32) {
     } else {
         read_prefs().await.ok().map(|p| prefs_value(&p, key))
     };
+    // Tailscale's DNS would take /etc/resolv.conf from the VPN (see vpn.rs).
+    if key == Key::AcceptDns && value && current == Some(false) && let Some(why) = dns_blocked().await {
+        return if dry_run { refuse(why) } else { failure(why) };
+    }
     if dry_run {
         let Some(current) = current else { return refuse("Tailscale isn't running, so its settings can't be read or changed.") };
         if current == value {
@@ -334,6 +339,10 @@ async fn exit_node(choice: ExitChoice, dry_run: bool) -> (Value, i32) {
         return if dry_run { refuse(why) } else { failure(why) };
     }
     let using = s.peers.iter().find(|p| p.is_exit).cloned();
+    // Another VPN carries all traffic: an exit node would fight it (see vpn.rs). Stopping one is fine.
+    if choice != ExitChoice::None && let Some(why) = exit_blocked().await {
+        return if dry_run { refuse(why) } else { failure(why) };
+    }
     if dry_run {
         return match &choice {
             ExitChoice::None => match using {

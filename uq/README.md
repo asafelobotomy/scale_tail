@@ -26,6 +26,9 @@ It runs only the commands declared in `widget.toml`, never a shell:
 
   `state` is `running`, `stopped`, `needs_login` (`message` holds the login URL), `unavailable`
   (`message` holds the error) or `other`. The command always exits 0 when it prints JSON.
+  `vpn` is `null`, or another VPN that carries all traffic: `{"name", "device", "guarded",
+  "routed", "dns_direct", "exit_node_paused", "dns_paused"}` (see "Alongside another VPN" in the
+  main README). While it is set, exit nodes are refused, so the tile and page grey them out.
 - `scale_tail connect --json` / `disconnect --json` for the switch.
 - `scale_tail exit-node <target> --json` with a `target` from `exit_nodes` (a MagicDNS name or a
   Tailscale IP, checked against `^[A-Za-z0-9][A-Za-z0-9.:-]{0,252}$`),

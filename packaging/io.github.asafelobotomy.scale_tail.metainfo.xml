@@ -32,6 +32,12 @@
     <binary>scale_tail</binary>
   </provides>
   <releases>
+    <release version="0.8.0" date="2026-12-10">
+      <description>
+        <p>Tailscale now works alongside other VPNs (Proton VPN, OpenVPN, WireGuard) instead of against them. While another VPN carries all your traffic, Tailscale's own traffic goes through it, the exit node is paused, and without systemd-resolved Tailscale's DNS is paused so the VPN's stays in charge. They come back when the VPN goes off. A NetworkManager dispatcher script does this as root on each connection change.</p>
+        <p>The Settings page, the quick-settings tile and the tray say which VPN is on and what is paused, and grey out exit nodes while it is.</p>
+      </description>
+    </release>
     <release version="0.7.9" date="2026-12-07">
       <description><p>serde_json 1.0.157, which fixes two security advisories (RUSTSEC-2026-0649, RUSTSEC-2026-0650), and uQ's shared kits and checks at uQ 0.3.85.</p></description>
     </release>

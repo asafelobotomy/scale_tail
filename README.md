@@ -41,6 +41,25 @@ anyway).
 `scale_tail status --json` prints a small summary of Tailscale's state (state, exit node, exit-node
 options) for scripts.
 
+## Alongside another VPN
+
+Tailscale works together with a VPN such as Proton VPN, OpenVPN or WireGuard instead of fighting
+it. The package installs a NetworkManager dispatcher script
+(`/usr/lib/NetworkManager/dispatcher.d/60-scale-tail-vpn-guard`) that runs `scale_tail vpn-guard`
+as root each time a connection changes. While another VPN carries all traffic:
+
+- Tailscale's own traffic goes through that VPN, so it neither leaks this computer's address nor
+  gets cut off by the VPN's kill switch. (Two `ip rule`s at priorities 5190 and 5195, only for a
+  VPN that keeps its default route in a table of its own, like NetworkManager's WireGuard.)
+- The exit node is paused: both would want all your traffic. Picking one is refused until the
+  VPN is off.
+- Without systemd-resolved, Tailscale's DNS is paused, so the VPN's DNS servers stay in
+  `/etc/resolv.conf`. With systemd-resolved both keep their own DNS and nothing is paused.
+
+When the VPN goes off, the exit node and DNS come back (unless you changed them meanwhile), and
+the rules are removed. What was paused is kept in `/var/lib/scale_tail/vpn-guard.json`. To turn
+this off: `ln -s /dev/null /etc/NetworkManager/dispatcher.d/60-scale-tail-vpn-guard`.
+
 ## License
 
 MIT, see [LICENSE](LICENSE).

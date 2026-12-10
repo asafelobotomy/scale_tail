@@ -310,3 +310,18 @@ test("a read that found the same read still running is recognised", () => {
   assert.equal(L.isBusyAnswer({ error: "timed out" }), false);
   assert.equal(L.isBusyAnswer(null), false);
 });
+
+test("another VPN: what was paused is said, and odd values are dropped", () => {
+  const read = (vpn) => L.parseStatus({ output: { version: 1, state: "running", vpn } });
+  assert.equal(read(undefined).vpn, null);
+  assert.equal(read({ name: "" }).vpn, null);
+  assert.equal(read("Proton").vpn, null);
+  const st = read({ name: "Proton VPN", guarded: true, routed: true, exit_node_paused: "vps", dns_paused: true });
+  assert.deepEqual(plain(st.vpn), { name: "Proton VPN", guarded: true, routed: true, exitPaused: "vps", dnsPaused: true });
+  assert.equal(L.vpnNote(st), "Proton VPN is on and carries your internet traffic, so exit nodes wait until it goes off. Paused until then: vps as the exit node and Tailscale's DNS. Tailscale's own traffic goes through the VPN.");
+  // Without scale_tail's dispatcher script nothing is paused or routed for it.
+  const bare = read({ name: "wg0", guarded: false, exit_node_paused: null, dns_paused: false });
+  assert.equal(L.vpnNote(bare), "wg0 is on and carries your internet traffic, so exit nodes wait until it goes off.");
+  assert.equal(L.vpnNote(read(null)), "");
+  assert.equal(L.vpnNote(null), "");
+});

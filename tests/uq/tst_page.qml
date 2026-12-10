@@ -226,6 +226,20 @@ Item {
             tryVerify(() => root.ran("exit-node-suggested").length === 1);
         }
 
+        function test_another_vpn_pauses_the_exit_node_picker() {
+            fake.commands.status = root.status("running", { vpn: { name: "Proton VPN", device: "proton0", guarded: true, routed: true, exit_node_paused: "vps", dns_paused: true } });
+            loader.source = "";
+            loader.source = root.pageUrl;
+            loader.item.ctx = fake.ctx;
+            const box = root.named("exitBox");
+            tryVerify(() => box.model.length === 3);
+            verify(!box.enabled, "no exit node while the VPN is on");
+            verify(!root.named("useSuggested").enabled);
+            const summary = root.named("exitSummary");
+            tryVerify(() => summary.text.indexOf("Proton VPN is on") === 0);
+            verify(summary.text.indexOf("vps as the exit node and Tailscale's DNS") > 0);
+        }
+
         function test_a_refused_change_goes_back_with_the_operator_hint() {
             tab("Network");
             const sw = root.named("switch-accept_routes");

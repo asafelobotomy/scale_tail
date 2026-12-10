@@ -41,6 +41,9 @@ pub(crate) struct Tailnet {
 #[derive(Deserialize, Default, Clone, Debug)]
 #[serde(rename_all = "PascalCase")]
 pub(crate) struct RawNode {
+    /// The stable node ID (what the `ExitNodeID` pref holds).
+    #[serde(default, rename = "ID")]
+    pub(crate) id: String,
     #[serde(default)]
     pub(crate) host_name: String,
     #[serde(default, rename = "DNSName")]
@@ -61,6 +64,7 @@ pub(crate) struct RawNode {
 
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Node {
+    pub(crate) id: String,
     pub(crate) name: String,
     pub(crate) dns: String,
     pub(crate) os: String,
@@ -74,6 +78,7 @@ impl From<&RawNode> for Node {
     fn from(n: &RawNode) -> Self {
         let dns = n.dns_name.trim_end_matches('.').to_string();
         Node {
+            id: n.id.clone(),
             name: if n.host_name.is_empty() { dns.clone() } else { n.host_name.clone() },
             dns,
             os: n.os.clone(),
@@ -109,9 +114,20 @@ pub(crate) struct Prefs {
     pub(crate) run_ssh: bool,
     #[serde(default)]
     pub(crate) advertise_routes: Option<Vec<String>>,
+    #[serde(default, rename = "ExitNodeID")]
+    pub(crate) exit_node_id: String,
+    #[serde(default, rename = "ExitNodeIP")]
+    pub(crate) exit_node_ip: String,
+    /// `any` while Tailscale picks the exit node itself (`--exit-node=auto:any`).
+    #[serde(default)]
+    pub(crate) auto_exit_node: String,
 }
 
 impl Prefs {
+    pub(crate) fn exit_node_in_use(&self) -> bool {
+        !self.exit_node_id.is_empty() || !self.exit_node_ip.is_empty() || !self.auto_exit_node.is_empty()
+    }
+
     pub(crate) fn advertises_exit_node(&self) -> bool {
         self.advertise_routes.as_ref().is_some_and(|r| r.iter().any(|x| x == "0.0.0.0/0"))
     }
@@ -143,6 +159,8 @@ pub(crate) struct Snapshot {
     pub(crate) prefs: Prefs,
     pub(crate) accounts: Vec<Account>,
     pub(crate) app: AppSettings,
+    /// Another VPN carrying all traffic (the exit node waits while it is on).
+    pub(crate) vpn: Option<OtherVpn>,
 }
 
 pub(crate) async fn ts(args: &[&str]) -> Result<String, String> {
@@ -211,7 +229,7 @@ pub(crate) async fn fetch_status() -> Status {
 pub(crate) async fn fetch(prev: Option<&Snapshot>) -> Snapshot {
     let Status { state, me, tailnet, peers, .. } = fetch_status().await;
     if let State::Unavailable(_) = state {
-        return Snapshot { state, me, tailnet, peers, prefs: Prefs::default(), accounts: vec![], app: load_settings() };
+        return Snapshot { state, me, tailnet, peers, prefs: Prefs::default(), accounts: vec![], app: load_settings(), vpn: detect().await };
     }
     let (prefs, accounts) = match prev {
         Some(p) => (p.prefs.clone(), p.accounts.clone()),
@@ -220,7 +238,7 @@ pub(crate) async fn fetch(prev: Option<&Snapshot>) -> Snapshot {
             ts(&["switch", "--list"]).await.map(|o| parse_accounts(&o)).unwrap_or_default(),
         ),
     };
-    Snapshot { state, me, tailnet, peers, prefs, accounts, app: load_settings() }
+    Snapshot { state, me, tailnet, peers, prefs, accounts, app: load_settings(), vpn: detect().await }
 }
 
 /// The address `tailscale set --exit-node` takes for a peer (as the tray menu uses).

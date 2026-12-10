@@ -9,6 +9,7 @@ mod operator;
 mod settings;
 mod status;
 mod tray;
+mod vpn;
 #[rustfmt::skip]
 mod uq_consts; // uQ's native/uq-consts, vendored unchanged
 
@@ -26,6 +27,7 @@ use operator::*;
 use settings::*;
 use status::*;
 use tray::*;
+use vpn::*;
 
 /// Whether the uQ desktop runs in this session (its daemon owns `org.uq.Desktop1`).
 /// uQ shows Tailscale in quick settings and Settings, so the tray stays off there.
@@ -58,6 +60,7 @@ async fn claim_instance() -> Result<Option<zbus::Connection>, ()> {
 enum Cli {
     Tray { force: bool },
     Run(cli::Cmd),
+    VpnGuard,
 }
 
 const HELP: &str = "\
@@ -69,6 +72,7 @@ Usage:
   scale_tail COMMAND --json [--dry-run]
                         status, config, exit-node, accounts, switch, logout, connect,
                         disconnect, ping, update: each prints one JSON document
+  scale_tail vpn-guard   fit Tailscale around another VPN (root; NetworkManager runs it)
   scale_tail --version
 ";
 
@@ -78,6 +82,9 @@ fn wants_help(args: &[String]) -> bool {
 }
 
 fn cli_command(args: &[String]) -> Result<Cli, String> {
+    if args.first().map(String::as_str) == Some("vpn-guard") {
+        return if args.len() == 1 { Ok(Cli::VpnGuard) } else { Err("vpn-guard takes no arguments".into()) };
+    }
     if let Some(cmd) = cli::parse(args)? {
         return Ok(Cli::Run(cmd));
     }
@@ -106,6 +113,7 @@ async fn main() {
             }
         }
         Ok(Cli::Run(cmd)) => std::process::exit(cli::run(cmd).await),
+        Ok(Cli::VpnGuard) => std::process::exit(vpn::guard().await),
         Err(e) => {
             eprintln!("scale_tail: {e}\n\n{}", cli::USAGE);
             std::process::exit(2);
@@ -286,6 +294,8 @@ mod tests {
         assert!(cli_command(&a(&["status", "--text"])).is_err());
         // Unknown arguments start the tray, as before.
         assert_eq!(cli_command(&a(&["--whatever"])), Ok(Cli::Tray { force: false }));
+        assert_eq!(cli_command(&a(&["vpn-guard"])), Ok(Cli::VpnGuard));
+        assert!(cli_command(&a(&["vpn-guard", "--json"])).is_err());
     }
 
     #[test]

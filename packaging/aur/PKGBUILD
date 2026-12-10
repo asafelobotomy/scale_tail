@@ -21,7 +21,8 @@ optdepends=('libnotify: notifications (notify-send)'
             'xclip: copy IPs and names (X11)'
             'zenity: pick files to send with Taildrop'
             'polkit: ask once for the admin password that lets you control Tailscale'
-            'uq: Tailscale tile in uQ quick settings instead of the tray')
+            'uq: Tailscale tile in uQ quick settings instead of the tray'
+            'networkmanager: keep Tailscale working alongside other VPNs (dispatcher script)')
 options=(!lto !debug)
 source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
 sha256sums=('d88c5fc0575b172c28f999072c2a7b69ff9a712978865523ced408e41877bdb7')
@@ -68,6 +69,8 @@ package() {
   install -Dm644 packaging/scale_tail.png "$pkgdir/usr/share/icons/hicolor/256x256/apps/scale_tail.png"
   install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
   install -Dm644 README.md "$pkgdir/usr/share/doc/$pkgname/README.md"
+  # Keeps Tailscale working alongside other VPNs (src/vpn.rs); NetworkManager runs it as root.
+  install -Dm755 packaging/60-scale-tail-vpn-guard "$pkgdir/usr/lib/NetworkManager/dispatcher.d/60-scale-tail-vpn-guard"
 
   # uQ integration (Phase 4 spec §2.6): widgets and settings pages.
   _install_uq_folders uq/widgets "$pkgdir/usr/share/uq/shell/widgets"

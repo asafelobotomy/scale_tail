@@ -25,6 +25,8 @@ Item {
     readonly property bool connected: status !== null && status.connected === true
     readonly property var exitNodes: status && Array.isArray(status.exit_nodes) ? status.exit_nodes : []
     readonly property string exitName: status && status.exit_node ? String(status.exit_node.name) : ""
+    // Another VPN carries all traffic: exit nodes wait until it goes off (scale_tail refuses them).
+    readonly property string vpnName: status && status.vpn && typeof status.vpn.name === "string" ? status.vpn.name.slice(0, 80) : ""
 
     function stateLine() {
         if (status === null)
@@ -183,7 +185,7 @@ Item {
             Line {
                 Layout.fillWidth: true
                 uq: widget.ctx
-                line: widget.connected ? "Exit node" : "Turn Tailscale on to pick an exit node"
+                line: !widget.connected ? "Turn Tailscale on to pick an exit node" : widget.vpnName !== "" ? "Exit nodes wait while " + widget.vpnName + " is on" : "Exit node"
                 tint: widget.ctx ? widget.ctx.Theme.textMuted : "gray"
                 strong: widget.connected
             }
@@ -200,6 +202,7 @@ Item {
                 busy: widget.busy
                 visible: widget.connected && widget.exitNodes.length > 0
                 line: "Use the suggested exit node"
+                usable: widget.vpnName === ""
                 onPicked: widget.act("exit-node-suggested", [])
             }
             Repeater {
@@ -210,7 +213,7 @@ Item {
                     busy: widget.busy
                     line: String(modelData.name) + (modelData.online ? "" : " (offline)")
                     checked: modelData.active === true
-                    usable: modelData.online === true
+                    usable: modelData.online === true && widget.vpnName === ""
                     onPicked: widget.act("exit-node", [String(modelData.target)])
                 }
             }

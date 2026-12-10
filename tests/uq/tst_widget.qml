@@ -144,5 +144,20 @@ Item {
             tryVerify(function () { return tile.item.status === null; });
             tryVerify(function () { return texts(tile.item).indexOf("Tailscale · Unavailable · !") >= 0; }, 2000, JSON.stringify(texts(tile.item)));
         }
+
+        function test_another_vpn_pauses_exit_nodes() {
+            root.answers = { status: { code: 0, output: { version: 1, state: "running", connected: true, message: "",
+                tailnet: "t", self: null, exit_node: null,
+                exit_nodes: [ { name: "vps", target: "vps.ts.net", online: true, active: false } ],
+                vpn: { name: "Proton VPN", guarded: true } } } };
+            tile.item.refresh();
+            tryVerify(function () { return tile.item.vpnName === "Proton VPN"; });
+            mouseClick(tile.item, 20, 16);
+            tryVerify(function () { return detail.item !== null && tile.item.detailShown; });
+            var t = texts(detail.item);
+            verify(t.indexOf("Exit nodes wait while Proton VPN is on") >= 0, JSON.stringify(t));
+            mouseClick(tile.item, 20, 16);
+            tryVerify(function () { return !tile.item.detailShown; });
+        }
     }
 }

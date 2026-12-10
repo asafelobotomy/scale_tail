@@ -13,6 +13,8 @@ ColumnLayout {
     property var host
     readonly property var choices: Logic.exitChoices(section.host ? section.host.status : null)
     readonly property var active: Logic.activeExit(section.host ? section.host.status : null)
+    // Another VPN carries all traffic: exit nodes wait (scale_tail refuses them too).
+    readonly property string vpnNote: Logic.vpnNote(section.host ? section.host.status : null)
 
     function pick(index) {
         // Back to the value read until the change is confirmed.
@@ -36,7 +38,7 @@ ColumnLayout {
         UqComboBox {
             id: exitBox
             objectName: "exitBox"
-            enabled: !!section.host && section.host.usable
+            enabled: !!section.host && section.host.usable && section.vpnNote === ""
             model: section.choices.labels
             currentIndex: section.choices.index
             // A new list resets the index to the first row: put the one in use back.
@@ -47,13 +49,13 @@ ColumnLayout {
         QQC2.Button {
             objectName: "useSuggested"
             text: "Use suggested"
-            enabled: !!section.host && section.host.usable && section.choices.labels.length > 1
+            enabled: !!section.host && section.host.usable && section.choices.labels.length > 1 && section.vpnNote === ""
             onClicked: section.host.write("exit", "exit-node-suggested", [], "Using the suggested exit node.")
         }
     }
     UqLabel {
         objectName: "exitSummary"
-        text: section.active ? "All your internet traffic leaves through " + section.active.name + "." : "Your internet traffic goes out directly."
+        text: section.vpnNote !== "" ? section.vpnNote : section.active ? "All your internet traffic leaves through " + section.active.name + "." : "Your internet traffic goes out directly."
         wrapMode: Text.Wrap
         opacity: 0.7
         Layout.fillWidth: true

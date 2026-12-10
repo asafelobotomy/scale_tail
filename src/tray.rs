@@ -35,6 +35,15 @@ impl TsTray {
     }
 
     pub(crate) fn exit_node_menu(&self) -> MenuItem<Self> {
+        // Another VPN carries all traffic: an exit node would fight it (see vpn.rs).
+        if let Some(v) = &self.snap.vpn {
+            return SubMenu {
+                label: "Exit node: paused".into(),
+                submenu: vec![Self::label(format!("{} is on", v.name)), Self::label("Turn it off to use an exit node")],
+                ..Default::default()
+            }
+            .into();
+        }
         let exits: Vec<&Node> = self.snap.peers.iter().filter(|p| p.can_exit).collect();
         let selected = exits.iter().position(|p| p.is_exit).map(|i| i + 1).unwrap_or(0);
         let title = match exits.iter().find(|p| p.is_exit) {

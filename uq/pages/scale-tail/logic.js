@@ -231,8 +231,43 @@ function parseStatus(result) {
         total: Array.isArray(out.peers) ? out.peers.length : 0,
         prefs: boolMap(out.prefs, keysOf("tailscale")),
         accounts: accounts,
-        app: { version: cut(app.version, 40), settings: boolMap(app.settings, keysOf("app")) }
+        app: { version: cut(app.version, 40), settings: boolMap(app.settings, keysOf("app")) },
+        vpn: parseVpn(out.vpn)
     };
+}
+
+/// The `vpn` part of the status: another VPN carrying all traffic, and what scale_tail paused
+/// for it (src/vpn.rs). null when there is none.
+function parseVpn(v) {
+    if (!isObject(v) || cut(v.name) === "")
+        return null;
+    return {
+        name: cut(v.name, 80),
+        guarded: v.guarded === true,
+        routed: v.routed === true,
+        exitPaused: cut(v.exit_node_paused, 80),
+        dnsPaused: v.dns_paused === true
+    };
+}
+
+/// What the Exit node card says while another VPN is on, or "" when none is.
+function vpnNote(status) {
+    var v = status && status.ok ? status.vpn : null;
+    if (!v)
+        return "";
+    var text = v.name + " is on and carries your internet traffic, so exit nodes wait until it goes off.";
+    if (!v.guarded)
+        return text;
+    var paused = [];
+    if (v.exitPaused !== "")
+        paused.push(v.exitPaused + " as the exit node");
+    if (v.dnsPaused)
+        paused.push("Tailscale's DNS");
+    if (paused.length > 0)
+        text += " Paused until then: " + paused.join(" and ") + ".";
+    if (v.routed)
+        text += " Tailscale's own traffic goes through the VPN.";
+    return text;
 }
 
 /// The result of the `config` command: the settings of both kinds, or `problem`.
