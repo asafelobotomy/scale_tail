@@ -179,7 +179,8 @@ async fn main() {
                 Ok(found) => {
                     if let Some(u) = &found {
                         if manual || notified.as_deref() != Some(&u.version) {
-                            let how = "Update through your package manager (bindleUP on uQ), or click the tray menu to open the release page.";
+                            // uQ's one sentence for packaged apps (updates are bindleUP's); the tray menu still opens the release page.
+                            let how = "It arrives with your system updates: run bindleup, or your AUR helper.";
                             notify("scale_tail update available", &format!("Version {} is out. {how}", u.version)).await;
                             notified = Some(u.version.clone());
                         }

@@ -11,3 +11,11 @@ files = ["scripts/check-loc.sh"]
 [uq-pagetest]
 version = "1.0.0"
 dir = "tests/uq"
+
+[uq-page]
+version = "1.0.0"
+files = ["uq/pages/scale-tail/uq-page.js"]
+
+[uq-aur]
+version = "1.0.0"
+files = ["scripts/aur-files.sh"]
