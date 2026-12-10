@@ -206,6 +206,17 @@ test("the exit-node picker starts with None and marks the one in use", () => {
   assert.deepEqual(plain(L.exitChoices(null)).labels, ["None"]);
 });
 
+test("another VPN takes the exit node's place, and says when the guard isn't running", () => {
+  assert.equal(L.vpnNote(L.parseStatus(fullStatus())), "");
+  const on = (vpn) => L.vpnNote(L.parseStatus(fullStatus({ vpn })));
+  assert.match(on({ name: "Proton VPN", iface: "proton0", guarded: true, exit_node_saved: null }), /^Proton VPN carries your internet traffic.*stay reachable\.$/);
+  assert.match(on({ name: "Proton VPN", guarded: true, exit_node_saved: "vps.tail1.ts.net" }), /vps\.tail1\.ts\.net comes back as the exit node when Proton VPN turns off\.$/);
+  assert.match(on({ name: "Proton VPN", guarded: false }), /isn't running yet/);
+  assert.equal(on({ name: "" }), "");
+  assert.equal(on("Proton"), "");
+  assert.equal(L.vpnNote(null), "");
+});
+
 test("a setting's value comes from the newest source that knows it", () => {
   const s = L.parseStatus(fullStatus());
   assert.equal(L.settingValue("accept_routes", s, null), true);

@@ -21,8 +21,13 @@ It runs only the commands declared in `widget.toml`, never a shell:
   {"version": 1, "state": "running", "connected": true, "message": "", "tailnet": "example.com",
    "self": {"name": "laptop", "dns": "laptop.tail1234.ts.net", "ip": "100.64.0.1"},
    "exit_node": {"name": "vps", "target": "vps.tail1234.ts.net", "online": true, "active": true},
-   "exit_nodes": [{"name": "vps", "target": "vps.tail1234.ts.net", "online": true, "active": true}]}
+   "exit_nodes": [{"name": "vps", "target": "vps.tail1234.ts.net", "online": true, "active": true}],
+   "vpn": null}
   ```
+
+  `vpn` is another VPN that is up beside Tailscale, `{"name": "Proton VPN", "iface": "proton0",
+  "guarded": true, "exit_node_saved": null}`: it carries internet traffic, so the tile hides the
+  exit-node picker and `exit-node` refuses a device ([docs/vpn.md](../docs/vpn.md)).
 
   `state` is `running`, `stopped`, `needs_login` (`message` holds the login URL), `unavailable`
   (`message` holds the error) or `other`. The command always exits 0 when it prints JSON.
