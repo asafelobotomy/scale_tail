@@ -32,7 +32,7 @@ The first change you make asks once for an admin password, to make your account 
 
 ## Arch Linux
 
-`packaging/aur/PKGBUILD` builds a release tarball and installs `scale_tail`, its desktop entry and
+`packaging/aur/scale_tail/PKGBUILD` builds a release tarball and installs `scale_tail`, its desktop entry and
 the uQ integration below.
 
 ## uQ desktop

@@ -54,7 +54,7 @@ jobs:
       # temporary root and compare with the folder.
       also: |
         root=$(mktemp -d)
-        eval "$(sed -n '/^_install_uq_folders()/,/^}/p' packaging/aur/PKGBUILD)"
+        eval "$(sed -n '/^_install_uq_folders()/,/^}/p' packaging/aur/scale_tail/PKGBUILD)"
         _install_uq_folders uq/pages "$root/usr/share/uq/settings/pages"
         diff <(ls uq/pages/scale-tail) <(ls "$root/usr/share/uq/settings/pages/scale-tail")
         test "$(ls "$root/usr/share/uq/settings/pages" | wc -l)" = 1
