@@ -2,7 +2,7 @@
 
 Files for the [uQ desktop](https://github.com/asafelobotomy/uq). They are inert without uQ:
 nothing reads `/usr/share/uq/` unless uQ is installed. The package installs this folder
-unconditionally (`packaging/aur/PKGBUILD`).
+unconditionally (`packaging/aur/scale_tail/PKGBUILD`).
 
 | Path | Installed to | What it adds |
 |---|---|---|
