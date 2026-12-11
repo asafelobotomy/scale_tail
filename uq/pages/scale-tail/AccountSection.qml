@@ -21,6 +21,7 @@ ColumnLayout {
         visible: section.part === "current"
         settingId: "account"
         label: "Account"
+        iconName: "user-identity"
         highlight: section.host ? section.host.highlight : ""
         Layout.fillWidth: true
 
@@ -70,6 +71,7 @@ ColumnLayout {
             SettingRow {
                 settingId: ""
                 label: Logic.accountLabel(account.modelData)
+                iconName: "user-identity"
                 Layout.fillWidth: true
 
                 QQC2.Button {

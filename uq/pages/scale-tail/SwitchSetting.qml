@@ -23,6 +23,7 @@ ColumnLayout {
         objectName: "switch-" + row.settingKey
         settingId: row.anchor ? row.def.id : ""
         label: row.def.label
+        iconName: row.def.icon || ""
         highlight: row.host ? row.host.highlight : ""
         enabled: !!row.host && row.host.workingKey === "" && Logic.canChange(row.settingKey, row.host.status) && row.current !== undefined
         value: row.current === true
