@@ -54,6 +54,7 @@ ColumnLayout {
         objectName: "connection"
         settingId: "connection"
         label: "Tailscale connection"
+        iconName: "network-vpn"
         highlight: section.host ? section.host.highlight : ""
         enabled: !!section.host && section.host.usable
         value: !!section.host && !!section.host.status && section.host.status.connected

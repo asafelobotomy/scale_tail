@@ -32,6 +32,7 @@ ColumnLayout {
     SettingRow {
         settingId: "exit-node"
         label: "Exit node"
+        iconName: "network-vpn"
         highlight: section.host ? section.host.highlight : ""
         Layout.fillWidth: true
 

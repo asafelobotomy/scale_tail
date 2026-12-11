@@ -25,15 +25,15 @@ var IP_RE = /^[0-9A-Fa-f.:]{2,45}$/;
 /// Settings, by key. `command` is the page.toml command that changes it: the careful ones show a
 /// plan and ask first. `source` is who keeps it: Tailscale, or scale_tail itself ("app").
 var SETTINGS = {
-    accept_routes: { id: "routes", label: "Use routes from other devices", help: "Reach the networks your other devices share, such as an office network.", command: "config-set", source: "tailscale" },
-    lan_access: { id: "lan-access", label: "Reach the local network while using an exit node", help: "Keeps printers and other devices on your home network reachable.", command: "config-set", source: "tailscale" },
-    accept_dns: { id: "dns", label: "Use your tailnet's DNS settings", help: "Lets you reach devices by name. Switching it off can stop those names from resolving.", command: "config-set-careful", source: "tailscale" },
-    shields_up: { id: "shields-up", label: "Block incoming connections", help: "Other devices can't reach anything on this computer. Connections you start still work.", command: "config-set-careful", source: "tailscale" },
-    ssh: { id: "ssh", label: "Allow Tailscale SSH to this computer", help: "Devices your access rules allow can open a shell here.", command: "config-set-careful", source: "tailscale" },
-    advertise_exit_node: { id: "advertise-exit-node", label: "Offer this computer as an exit node", help: "Other devices can send their internet traffic through this one, once you approve it in the Tailscale admin console.", command: "config-set-careful", source: "tailscale" },
-    autostart: { id: "preferences", label: "Start scale_tail's tray when you log in", help: "The tray doesn't start under uQ, which shows Tailscale in quick settings.", command: "config-set", source: "app" },
-    auto_connect: { id: "preferences", label: "Connect to Tailscale when the tray starts", help: "", command: "config-set", source: "app" },
-    update_check: { id: "preferences", label: "Look for new versions of scale_tail", help: "Asks GitHub every few hours. Nothing is installed for you.", command: "config-set", source: "app" }
+    accept_routes: { id: "routes", label: "Use routes from other devices", icon: "network-wired", help: "Reach the networks your other devices share, such as an office network.", command: "config-set", source: "tailscale" },
+    lan_access: { id: "lan-access", label: "Reach the local network while using an exit node", icon: "network-workgroup", help: "Keeps printers and other devices on your home network reachable.", command: "config-set", source: "tailscale" },
+    accept_dns: { id: "dns", label: "Use your tailnet's DNS settings", icon: "network-server", help: "Lets you reach devices by name. Switching it off can stop those names from resolving.", command: "config-set-careful", source: "tailscale" },
+    shields_up: { id: "shields-up", label: "Block incoming connections", icon: "security-high", help: "Other devices can't reach anything on this computer. Connections you start still work.", command: "config-set-careful", source: "tailscale" },
+    ssh: { id: "ssh", label: "Allow Tailscale SSH to this computer", icon: "utilities-terminal", help: "Devices your access rules allow can open a shell here.", command: "config-set-careful", source: "tailscale" },
+    advertise_exit_node: { id: "advertise-exit-node", label: "Offer this computer as an exit node", icon: "network-vpn", help: "Other devices can send their internet traffic through this one, once you approve it in the Tailscale admin console.", command: "config-set-careful", source: "tailscale" },
+    autostart: { id: "preferences", label: "Start scale_tail's tray when you log in", icon: "system-run", help: "The tray doesn't start under uQ, which shows Tailscale in quick settings.", command: "config-set", source: "app" },
+    auto_connect: { id: "preferences", label: "Connect to Tailscale when the tray starts", icon: "network-connect", help: "", command: "config-set", source: "app" },
+    update_check: { id: "preferences", label: "Look for new versions of scale_tail", icon: "system-software-update", help: "Asks GitHub every few hours. Nothing is installed for you.", command: "config-set", source: "app" }
 };
 
 /// Every other fixed sentence the page shows.

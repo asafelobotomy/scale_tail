@@ -24,6 +24,7 @@ ColumnLayout {
     SettingRow {
         settingId: "peers"
         label: "Devices on your tailnet"
+        iconName: "network-workgroup"
         highlight: section.host ? section.host.highlight : ""
         visible: section.ready
         Layout.fillWidth: true
