@@ -32,6 +32,9 @@
     <binary>scale_tail</binary>
   </provides>
   <releases>
+    <release version="0.8.1" date="2026-12-11">
+      <description><p>An icon on every setting row in its uQ Settings page, as uQ's own rows have.</p></description>
+    </release>
     <release version="0.8.0" date="2026-12-10">
       <description>
         <p>Tailscale works alongside any other VPN (Proton VPN, WireGuard, OpenVPN and others). A small service that starts with Tailscale keeps your Tailscale devices and their names reachable while the VPN carries your internet traffic. It lets Tailscale through the VPN's kill switch and keeps DNS lookups inside the VPN.</p>
