@@ -11,6 +11,8 @@ ColumnLayout {
 
     property var host
     property string settingKey
+    /// Names the row in the page's changedSettings: a group shares one search entry.
+    readonly property string changedKey: row.settingKey
     /// False for all but the first row of a group that shares one search entry.
     property bool anchor: true
     readonly property var def: Logic.SETTINGS[row.settingKey] || ({ id: "", label: "", help: "" })

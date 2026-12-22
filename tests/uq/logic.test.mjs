@@ -321,3 +321,14 @@ test("a read that found the same read still running is recognised", () => {
   assert.equal(L.isBusyAnswer({ error: "timed out" }), false);
   assert.equal(L.isBusyAnswer(null), false);
 });
+
+test("settings that aren't at their default are named with it", () => {
+  assert.deepEqual(plain(L.changedSettings(null, null)), {}, "nothing is marked before it is read");
+  const app = { autostart: true, auto_connect: false, update_check: true };
+  const config = L.parseConfig({ output: { version: 1, app, tailscale: { accept_dns: false }, error: "" } });
+  const changed = plain(L.changedSettings(null, config));
+  assert.equal(changed.autostart, "Off");
+  assert.equal(changed.accept_dns, "On");
+  assert.equal("update_check" in changed, false);
+  assert.equal("ssh" in changed, false);
+});
