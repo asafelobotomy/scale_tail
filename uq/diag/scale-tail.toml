@@ -10,6 +10,7 @@ severity = "warn"
 title = "Tailscale and your VPN may not work together"
 means = "scale_tail couldn't change one of the network rules that let Tailscale work beside another VPN. The message says which one and why."
 fix = "Turn the VPN off and on again. If Tailscale's computers still can't be reached while it is up, copy a report."
+page = "scale-tail"
 
 [[code]]
 id = "SCALETAIL-002"
@@ -17,6 +18,8 @@ severity = "warn"
 title = "scale_tail may be slow to notice a VPN"
 means = "It couldn't watch for one kind of network change, so Tailscale may take longer to work again after a VPN starts or stops."
 fix = "Check that the iproute2 and nftables packages are installed, then restart the computer."
+page = "scale-tail"
+command = "sudo pacman -S --needed iproute2 nftables"
 
 [[code]]
 id = "SCALETAIL-003"
@@ -24,6 +27,7 @@ severity = "error"
 title = "scale_tail's tray icon can't show"
 means = "The tray icon was started, but nothing on the desktop shows tray icons."
 fix = "On uQ, use Tailscale's tile in quick settings instead. Elsewhere, install a tray host."
+page = "scale-tail"
 
 [[code]]
 id = "SCALETAIL-004"
@@ -31,3 +35,14 @@ severity = "warn"
 title = "Tailscale refused something you asked for"
 means = "A choice in scale_tail's menu didn't work. The message holds Tailscale's own reason."
 fix = "Check that Tailscale is connected and that you may change its settings, then try again."
+page = "scale-tail"
+command = "tailscale status"
+
+[[code]]
+id = "SCALETAIL-005"
+severity = "warn"
+title = "scale_tail couldn't do something you asked"
+means = "A choice in its menu failed on this computer: saving a setting, or picking a file to send. Tailscale itself is fine."
+fix = "If the message names a program, install it. Otherwise check that ~/.config belongs to you and the disk isn't full."
+page = "scale-tail"
+command = "sudo chown -R \"$USER\": ~/.config"

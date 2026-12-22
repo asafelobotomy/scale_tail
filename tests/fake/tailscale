@@ -10,7 +10,7 @@ if [ -n "$FAKE_OPERATOR" ]; then
       case "$*" in
         "switch --list") ;;
         "set --operator="*)
-          if [ "$FAKE_ROOT" = 1 ]; then echo "${*#set --operator=}" > "$FAKE_OPERATOR"; exit 0; fi
+          if [ "$FAKE_ROOT" = 1 ]; then all="$*"; echo "${all#set --operator=}" > "$FAKE_OPERATOR"; exit 0; fi
           echo "Access denied: prefs write access denied" >&2; exit 1 ;;
         *) [ "$FAKE_ROOT" = 1 ] || [ -e "$FAKE_OPERATOR" ] || { echo "Access denied: prefs write access denied" >&2; exit 1; } ;;
       esac ;;
