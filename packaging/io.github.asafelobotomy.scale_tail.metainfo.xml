@@ -32,6 +32,9 @@
     <binary>scale_tail</binary>
   </provides>
   <releases>
+    <release version="0.8.3" date="2026-12-22">
+      <description><p>Problems have a code that uQ explains with a way to fix each one, a crash leaves a record to report, and a setting that is not at its default stands out on the uQ Settings page.</p></description>
+    </release>
     <release version="0.8.2" date="2026-12-11">
       <description><p>The AUR files sit in packaging/aur/scale_tail, so the release's prebuilt scale_tail-bin is built again (0.8.1 stopped before it).</p></description>
     </release>
