@@ -76,7 +76,8 @@ package() {
   install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
   install -Dm644 README.md "$pkgdir/usr/share/doc/$pkgname/README.md"
 
-  # uQ integration (Phase 4 spec §2.6): widgets and settings pages.
+  # uQ integration (Phase 4 spec §2.6): widgets, settings pages and problem codes.
   _install_uq_folders uq/widgets "$pkgdir/usr/share/uq/shell/widgets"
   _install_uq_folders uq/pages "$pkgdir/usr/share/uq/settings/pages"
+  install -Dm644 uq/diag/scale-tail.toml "$pkgdir/usr/share/uq/diag/scale-tail.toml"
 }

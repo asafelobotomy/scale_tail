@@ -10,6 +10,7 @@
 use super::dns::{self, Dns};
 use super::plan::{Step, nft_steps, route_steps};
 use super::{SAVED_EXIT_FILE, STATE_FILE, Vpn, find_vpn, run, vpn_name};
+use crate::uq_problem::{self, Level};
 use crate::status::{State, exit_target, fetch_status, ts};
 use serde_json::{Value, json};
 use std::os::unix::fs::MetadataExt;
@@ -18,8 +19,10 @@ use tokio::io::{AsyncBufReadExt, BufReader};
 use tokio::process::Command;
 use tokio::sync::mpsc;
 
+/// What the guard did, for the journal.
 fn log(msg: &str) {
-    eprintln!("scale_tail vpn-guard: {msg}");
+    // uq-diag: passed on (what was done, not a problem)
+    uq_problem::problem(Level::Info, "scale_tail", &format!("vpn-guard: {msg}"));
 }
 
 /// Runs each step; a failure is logged and the rest still run (IPv6 may be off, a VPN's table
@@ -35,10 +38,13 @@ async fn apply(steps: Vec<Step>) -> (Vec<String>, Vec<String>) {
             }
             Ok(o) => {
                 let why = String::from_utf8_lossy(&o.stderr).trim().to_string();
-                log(&format!("{label}: failed ({why})"));
+                uq_problem::warn("scale_tail", &format!("[SCALETAIL-001] {label}: {why}"));
                 failed.push(format!("{label}: {why}"));
             }
-            Err(e) => failed.push(format!("{label}: {e}")),
+            Err(e) => {
+                uq_problem::warn("scale_tail", &format!("[SCALETAIL-001] {label}: {} can't run: {e}", argv[0]));
+                failed.push(format!("{label}: {e}"));
+            }
         }
     }
     (done, failed)
@@ -127,7 +133,10 @@ pub(crate) async fn evaluate(off: bool) {
 fn watch(argv: &'static [&'static str], tx: mpsc::UnboundedSender<()>) {
     tokio::spawn(async move {
         let Ok(mut child) = Command::new(argv[0]).args(&argv[1..]).stdout(std::process::Stdio::piped()).stderr(std::process::Stdio::null()).kill_on_drop(true).spawn() else {
-            log(&format!("{} can't run; changes it would see are noticed only with the others", argv[0]));
+            uq_problem::warn(
+                "scale_tail",
+                &format!("[SCALETAIL-002] {} can't run; changes it would see are noticed only with the others", argv[0]),
+            );
             return;
         };
         let mut lines = BufReader::new(child.stdout.take().expect("piped")).lines();

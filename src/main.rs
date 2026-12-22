@@ -12,6 +12,9 @@ mod tray;
 mod vpn;
 #[rustfmt::skip]
 mod uq_consts; // uQ's native/uq-consts, vendored unchanged
+#[rustfmt::skip]
+#[allow(dead_code)]
+mod uq_problem; // uQ's native/uq-diag, vendored unchanged
 
 use ksni::menu::*;
 use ksni::TrayMethods;
@@ -91,6 +94,7 @@ fn cli_command(args: &[String]) -> Result<Cli, String> {
 
 #[tokio::main(flavor = "current_thread")]
 async fn main() {
+    uq_problem::install_panic_hook("scale_tail", env!("CARGO_PKG_VERSION"));
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args.iter().any(|a| a == "--version" || a == "-V") {
         println!("scale_tail {}", env!("CARGO_PKG_VERSION"));
@@ -132,7 +136,7 @@ async fn main() {
     let handle = match tray.spawn().await {
         Ok(h) => h,
         Err(e) => {
-            eprintln!("failed to create tray icon (is a StatusNotifier host running?): {e}");
+            uq_problem::error("scale_tail", &format!("[SCALETAIL-003] no tray icon (is a StatusNotifier host running?): {e}"));
             std::process::exit(1);
         }
     };

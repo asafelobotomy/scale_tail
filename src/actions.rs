@@ -46,6 +46,8 @@ pub(crate) async fn copy_to_clipboard(text: &str) {
 }
 
 pub(crate) async fn perform(action: Action) {
+    // What only this computer has a part in; everything else is Tailscale's own answer.
+    let mut own = matches!(action, Action::SetAutostart(_) | Action::SetAutoconnect(_) | Action::SetUpdateCheck(_));
     let res = match action {
         Action::Connect => ts_change(&["up"]).await.map(|_| ()),
         Action::Disconnect => ts_change(&["down"]).await.map(|_| ()),
@@ -95,7 +97,10 @@ pub(crate) async fn perform(action: Action) {
                     }
                 }
                 Ok(_) => Ok(()), // cancelled
-                Err(_) => Err("install zenity to pick files".into()),
+                Err(_) => {
+                    own = true;
+                    Err("install zenity to pick files".into())
+                }
             }
         }
         Action::Login(url) => {
@@ -114,7 +119,13 @@ pub(crate) async fn perform(action: Action) {
         Action::Refresh | Action::Quit => Ok(()),
     };
     if let Err(e) = res {
-        notify("Tailscale error", &e).await;
+        if own {
+            uq_problem::warn("scale_tail", &format!("[SCALETAIL-005] {e}"));
+            notify("scale_tail", &e).await;
+        } else {
+            uq_problem::warn("scale_tail", &format!("[SCALETAIL-004] {e}"));
+            notify("Tailscale error", &e).await;
+        }
     }
 }
 

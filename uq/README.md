@@ -8,6 +8,7 @@ unconditionally (`packaging/aur/scale_tail/PKGBUILD`).
 |---|---|---|
 | `widgets/scale-tail/` | `/usr/share/uq/shell/widgets/scale-tail/` | A **Tailscale** tile in quick settings (Apps group): on/off switch, the current exit node, and an exit-node picker in its detail view |
 | `pages/scale-tail/` | `/usr/share/uq/settings/pages/scale-tail/` | A **Tailscale** page in uQ Settings (Apps) with five tabs: connection and exit node, devices (ping, copy address), network (DNS, routes, SSH, shields up, offer as exit node), accounts, and scale_tail's own preferences |
+| `diag/scale-tail.toml` | `/usr/share/uq/diag/scale-tail.toml` | What each problem code (`SCALETAIL-NNN`) means and what to do, for Settings › Problems, `uqctl explain` and `uqctl report --app scale-tail` |
 
 ## How the widget works
 
