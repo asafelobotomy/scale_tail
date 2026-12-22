@@ -114,6 +114,7 @@ pub(crate) async fn perform(action: Action) {
         Action::Refresh | Action::Quit => Ok(()),
     };
     if let Err(e) = res {
+        uq_problem::warn("scale_tail", &format!("[SCALETAIL-004] {e}"));
         notify("Tailscale error", &e).await;
     }
 }
