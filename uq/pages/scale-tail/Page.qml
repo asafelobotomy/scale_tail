@@ -14,6 +14,13 @@ SettingsPage {
     property var ctx
     /// The search row to scroll to and flash (the [[setting]] ids of page.toml).
     property string highlight
+    /// The switches that aren't at their default, which Settings marks and can put back.
+    readonly property var changedSettings: Logic.changedSettings(page.status, page.config)
+    function resetSetting(settingId) {
+        const def = Logic.SETTINGS[settingId];
+        if (def)
+            page.setting(settingId, def.standard);
+    }
     /// What the last reads said (see logic.js): null until the first answer, and when the last
     /// read failed.
     property var status: null
