@@ -32,6 +32,9 @@
     <binary>scale_tail</binary>
   </provides>
   <releases>
+    <release version="0.8.5" date="2026-12-26">
+      <description><p>The files that build and check scale_tail are updated. Nothing changes in how it looks or works.</p></description>
+    </release>
     <release version="0.8.4" date="2026-12-24">
       <description><p>Newer versions of the tray and background-work libraries (ksni 0.3.9, tokio 1.54.2). Nothing changes in how it looks or works.</p></description>
     </release>
