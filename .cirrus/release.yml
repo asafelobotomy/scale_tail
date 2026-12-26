@@ -1,0 +1,67 @@
+# The release, for a CirrusUX server that keeps this repository (CirrusUX docs/BUILDS.md).
+# Written from .github/workflows/ci.yml. A tag v* builds it; when it passes, the server
+# publishes what it kept as a GitHub release of the tag, with its own token, so no step here
+# holds one. It needs Copies to GitHub turned on for this repository, and BUILD_ROOT=yes.
+# Copies must be "once all builds pass" or "whatever the builds say", so the tag reaches GitHub in time.
+# aur/ and aur-bin/ are kept for you to push to the AUR by hand; they are not release files.
+#
+# To check before relying on it:
+#  - uq-widget: called app-page-check.yml; left out
+#  - release: the commands that made the release with `gh` are gone, since the server publishes what is kept; anything else they did (a tag, a pull request, release notes) is gone with them
+#  - release: nothing was left of this step, so it is gone
+tags:
+  - v*
+timeout: 40m
+cache: true
+git: true
+sources:
+  - repo: uq
+    path: deps/uq
+artifacts:
+  - dist
+  - aur
+  - aur-bin
+release:
+  title: "{tag}"
+  files:
+    - dist
+steps:
+  # Clippy, tests and advisories
+  - name: check
+    image: rust:1
+    root: true
+    env:
+      CARGO_HOME: /cache/cargo
+      RUSTUP_HOME: /usr/local/rustup
+    commands:
+      - |
+        # A step below takes the checksum of GitHub's own archive of the tag, so wait for the tag there
+        n=0; until curl -fsL -o /dev/null "https://github.com/asafelobotomy/scale_tail/archive/refs/tags/$CIRRUS_REF.tar.gz"; do n=$((n+1)); [ "$n" -lt 80 ] || { echo "the tag $CIRRUS_REF did not reach GitHub in 20 minutes: is Copies to GitHub on for this repository?"; exit 1; }; sleep 15; done
+      - export PATH="/usr/local/cargo/bin:$CARGO_HOME/bin:$PATH"
+      - rustup component add clippy
+      - scripts/check-uq-native.sh
+      - scripts/check-loc.sh
+      - cargo clippy --all-targets --locked -- -D warnings
+      - cargo test --locked
+      - |
+        # cargo-deny
+        cargo install --locked cargo-deny --root /cache/tools
+        /cache/tools/bin/cargo-deny check advisories
+  - name: aur
+    image: archlinux:base-devel
+    root: true
+    commands:
+      - |
+        # Write the AUR files
+        (
+        export TAG="$CIRRUS_REF"
+        GITHUB_REPOSITORY=asafelobotomy/scale_tail scripts/aur-files.sh "$TAG"
+        )
+  # scale_tail-bin, the prebuilt AUR package (uQ's shared aur-bin workflow, as a script)
+  - name: bin
+    image: archlinux:base-devel
+    root: true
+    env:
+      GITHUB_REPOSITORY: asafelobotomy/scale_tail
+    commands:
+      - bash deps/uq/packaging/aur-bin/cirrus-bin.sh scale_tail "$CIRRUS_REF"
